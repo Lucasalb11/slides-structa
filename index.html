@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STRUCTA — Pitch v3.1 · Demo Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --purple-900:#1E0A4D; --purple-800:#2E1065; --purple-700:#4C1D95;
+  --purple-600:#5B21B6; --purple-500:#7C3AED; --purple-400:#8B5CF6;
+  --purple-300:#A78BFA; --purple-200:#C4B5FD; --purple-100:#EDE9FE;
+  --orange-700:#C2410C; --orange-600:#EA580C; --orange-500:#F97316;
+  --orange-400:#FB923C; --orange-300:#FDBA74;
+  --bg-page:#FFFFFF; --bg-card:#F5F5FE; --bg-panel:#EBEBF8; --bg-deep:#0B0820;
+  --border:#DCDCEF; --border-md:#C8C8E2;
+  --ink:#0D0D1E; --ink-2:#3D3D70; --ink-3:#6B6BA0; --ink-4:#9898C0;
+  --font-h:'Space Grotesk', sans-serif;
+  --font-b:'Inter', sans-serif;
+  --font-m:'Space Mono', monospace;
+
+  /* ── fluid scaling unit ──
+     1u ≈ 1px in a 1920×1080 reference frame, scaled to fit the viewport.
+     Uses min(vw, vh-aspect-corrected) so design holds on any aspect. */
+  --u: min(0.052vw, 0.0926vh);
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{
+  height:100%;width:100%;overflow:hidden;
+  background:#000;color:var(--ink);
+  font-family:var(--font-b);-webkit-font-smoothing:antialiased;
+}
+
+/* ───── stage = full viewport, no letterbox ───── */
+.stage{
+  position:fixed;inset:0;
+  width:100vw;height:100vh;height:100dvh;
+  background:#000;overflow:hidden;
+}
+.deck{
+  position:relative;
+  width:100%;height:100%;
+  background:var(--bg-page);
+  overflow:hidden;
+}
+
+/* SLIDE base — fluid full-screen, no fixed pixel canvas
+   Bottom padding is intentionally larger to leave clearance for the rail dots. */
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:3.5vh 4.4vw 7vh;
+  opacity:0;pointer-events:none;
+  transition:opacity .45s ease;
+  overflow:hidden;
+}
+.slide.active{opacity:1;pointer-events:auto;z-index:2;}
+.slide.exiting{opacity:0;z-index:1;}
+
+.slide.dark{
+  background:radial-gradient(ellipse at top right, #1A0F4A 0%, #0B0820 50%, #050310 100%);
+  color:#fff;
+}
+
+/* ───── header (every non-cover slide) ───── */
+.s-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:2vh;flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:1vw;}
+.brand .logo-sm{width:2.8vw;height:2.1vw;min-width:42px;min-height:32px;}
+.brand .word{
+  font-family:var(--font-h);font-weight:700;letter-spacing:.32em;color:var(--ink);
+  font-size:clamp(13px, 1vw, 22px);
+}
+.brand .word i{color:var(--orange-500);font-style:normal;}
+.dark .brand .word{color:#fff;}
+
+.s-counter{
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);
+  font-size:clamp(11px, .8vw, 16px);
+}
+.dark .s-counter{color:rgba(255,255,255,.55);}
+
+.s-eyebrow{
+  font-family:var(--font-m);letter-spacing:.32em;text-transform:uppercase;
+  color:var(--orange-500);font-weight:700;
+  font-size:clamp(11px, .85vw, 17px);
+  margin-bottom:1.3vh;
+}
+
+.s-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.02;
+  font-size:clamp(48px, 5vw, 102px);color:var(--ink);
+}
+.dark .s-title{color:#fff;}
+.s-title .o{color:var(--orange-500);}
+.s-title .p{color:var(--purple-500);}
+.dark .s-title .p{color:var(--purple-300);}
+
+.s-sub{
+  font-family:var(--font-h);font-weight:500;line-height:1.4;color:var(--ink-2);
+  font-size:clamp(15px, 1.5vw, 32px);
+  max-width:80%;
+}
+.dark .s-sub{color:rgba(255,255,255,.78);}
+
+/* ─── ambient glows ─── */
+.glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(2px);}
+.glow.purple{background:radial-gradient(circle, rgba(124,58,237,.22) 0%, transparent 70%);}
+.glow.orange{background:radial-gradient(circle, rgba(249,115,22,.22) 0%, transparent 70%);}
+.glow.purple-dark{background:radial-gradient(circle, rgba(167,139,250,.32) 0%, transparent 70%);}
+.glow.orange-dark{background:radial-gradient(circle, rgba(251,146,60,.30) 0%, transparent 70%);}
+
+/* ─── progress rail ─── */
+.rail{
+  position:absolute;left:0;right:0;bottom:2.5vh;
+  display:flex;justify-content:center;gap:.85vw;z-index:10;pointer-events:none;
+}
+.rail .dot{
+  width:.6vw;height:.6vw;min-width:8px;min-height:8px;border-radius:50%;
+  background:rgba(124,58,237,.22);border:1.5px solid rgba(124,58,237,.70);
+  transition:all .3s ease;
+}
+.rail .dot.done{background:var(--purple-500);border-color:var(--purple-500);}
+.rail .dot.current{
+  width:2.2vw;min-width:30px;border-radius:6px;
+  background:var(--orange-500);border-color:var(--orange-500);
+  box-shadow:0 0 0 4px rgba(249,115,22,.22);
+}
+.deck:has(.slide.dark.active) .rail .dot{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);}
+.deck:has(.slide.dark.active) .rail .dot.done{background:var(--purple-400);border-color:var(--purple-400);}
+.deck:has(.slide.dark.active) .rail .dot.current{background:var(--orange-500);border-color:var(--orange-500);}
+
+.hint{
+  position:absolute;top:2.5vh;right:1.6vw;
+  font-family:var(--font-m);letter-spacing:.2em;text-transform:uppercase;
+  font-size:clamp(10px, .7vw, 14px);
+  color:var(--ink-4);z-index:10;pointer-events:none;
+  display:flex;gap:.7vw;align-items:center;opacity:.7;
+}
+.hint kbd{
+  font-family:var(--font-m);font-size:inherit;
+  padding:.3vh .6vw;background:#fff;border:1px solid var(--border-md);border-radius:6px;
+  color:var(--ink-2);box-shadow:0 1px 0 var(--border-md);
+}
+.deck:has(.slide.dark.active) .hint{color:rgba(255,255,255,.45);}
+.deck:has(.slide.dark.active) .hint kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff;box-shadow:none;}
+
+/* animations only run while slide is active */
+.slide:not(.active) *{animation-play-state:paused !important;}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 1 — COVER (dark, edge-to-edge)
+   ════════════════════════════════════════════════════════════════════ */
+.s1{padding:0;align-items:center;justify-content:center;}
+.s1 .glow.p1{width:55vw;height:55vw;top:-20vw;right:-15vw;background:radial-gradient(circle, rgba(124,58,237,.45) 0%, transparent 65%);}
+.s1 .glow.o1{width:42vw;height:42vw;bottom:-15vw;left:-10vw;background:radial-gradient(circle, rgba(249,115,22,.30) 0%, transparent 65%);}
+
+.s1-grid{
+  position:relative;width:100%;height:100%;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;
+}
+.s1-left{padding:5vh 0 5vh 6vw;display:flex;flex-direction:column;gap:3.4vh;}
+.s1-eyebrow{
+  font-family:var(--font-m);letter-spacing:.36em;text-transform:uppercase;
+  font-size:clamp(11px, .9vw, 17px);
+  color:var(--orange-400);font-weight:700;
+  display:flex;align-items:center;gap:.9vw;
+}
+.s1-eyebrow::before{content:'';width:2vw;min-width:24px;height:2px;background:var(--orange-500);}
+
+.s1-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.045em;line-height:.85;
+  font-size:clamp(80px, 13vw, 260px);color:#fff;
+}
+.s1-title .a{color:var(--orange-500);}
+
+.s1-tagline{
+  font-family:var(--font-h);font-weight:500;line-height:1.32;color:rgba(255,255,255,.88);
+  font-size:clamp(16px, 1.85vw, 38px);
+  max-width:38vw;letter-spacing:-.005em;
+}
+.s1-tagline b{color:var(--orange-400);font-weight:700;}
+
+.s1-meta{
+  display:flex;gap:1.6vw;padding-top:2.5vh;
+  border-top:1px solid rgba(255,255,255,.18);max-width:38vw;flex-wrap:wrap;
+}
+.s1-meta-item{display:flex;flex-direction:column;gap:.4vh;}
+.s1-meta-item .l{
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  font-size:clamp(9px, .65vw, 13px);color:rgba(255,255,255,.45);
+}
+.s1-meta-item .v{
+  font-family:var(--font-h);font-weight:700;color:#fff;letter-spacing:-.01em;
+  font-size:clamp(13px, 1.1vw, 22px);
+}
+
+.s1-right{position:relative;display:flex;align-items:center;justify-content:center;height:100%;}
+.s1-stage{position:relative;width:38vw;height:38vw;max-width:80vh;max-height:80vh;}
+
+.s1-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px dashed rgba(167,139,250,.35);
+  animation:s1-rot 32s linear infinite;
+}
+.s1-ring.r2{inset:9%;border-color:rgba(251,146,60,.32);animation-duration:24s;animation-direction:reverse;}
+.s1-ring.r3{inset:19%;border-color:rgba(255,255,255,.12);}
+@keyframes s1-rot{to{transform:rotate(360deg);}}
+
+.s1-orbit{
+  position:absolute;width:3.5vw;height:3.5vw;min-width:48px;min-height:48px;
+  border-radius:50%;
+  background:linear-gradient(135deg, var(--orange-400), var(--orange-600));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-h);font-weight:700;color:#fff;
+  font-size:clamp(13px, 1.2vw, 24px);
+  box-shadow:0 0 0 6px rgba(249,115,22,.16), 0 8px 30px rgba(249,115,22,.5);
+  top:-1vw;left:50%;transform:translateX(-50%);
+}
+.s1-orbit-wrap{position:absolute;inset:0;animation:s1-rot 14s linear infinite;}
+.s1-orbit-wrap.b{animation-duration:18s;animation-direction:reverse;}
+.s1-orbit-wrap.b .s1-orbit{
+  background:linear-gradient(135deg, var(--purple-400), var(--purple-600));
+  box-shadow:0 0 0 6px rgba(124,58,237,.18), 0 8px 30px rgba(124,58,237,.5);
+  top:auto;bottom:-1vw;
+}
+
+.s1-logo{position:absolute;inset:25%;display:flex;align-items:center;justify-content:center;}
+.s1-logo svg{width:100%;height:100%;}
+.s1-logo svg .strk{stroke-dasharray:600;stroke-dashoffset:600;animation:s1-draw 2s ease-out .2s forwards;}
+.s1-logo svg .pnl{opacity:0;animation:s1-fade .35s ease forwards;}
+.s1-logo svg .pnl.p1{animation-delay:1.2s;}
+.s1-logo svg .pnl.p2{animation-delay:1.4s;}
+.s1-logo svg .pnl.p3{animation-delay:1.6s;}
+.s1-logo svg .pnl.p4{animation-delay:1.8s;}
+.s1-logo svg .pnl.p5{animation-delay:2.0s;}
+.s1-logo svg .pnl.p6{animation-delay:2.2s;}
+.s1-logo svg .pnl.p7{animation-delay:2.4s;}
+.s1-logo svg .pnl.p8{animation-delay:2.6s;}
+.s1-logo svg .pnl.p9{animation-delay:2.8s;}
+@keyframes s1-draw{to{stroke-dashoffset:0;}}
+@keyframes s1-fade{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+
+.s1-apy, .s1-rwa{
+  position:absolute;top:50%;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:1.4vw;padding:1.1vh 1.4vw;backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;gap:.2vh;
+  font-family:var(--font-m);
+}
+.s1-apy{left:0;transform:translate(-30%,-50%);}
+.s1-rwa{right:0;transform:translate(30%,-50%);}
+.s1-apy .lbl, .s1-rwa .lbl{
+  font-size:clamp(9px, .65vw, 13px);letter-spacing:.24em;
+  text-transform:uppercase;color:rgba(255,255,255,.55);
+}
+.s1-apy .val{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.02em;
+  font-size:clamp(20px, 1.9vw, 36px);color:var(--orange-400);
+}
+.s1-rwa .val{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.02em;
+  font-size:clamp(20px, 1.9vw, 36px);color:var(--purple-300);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 2 — PROBLEM
+   ════════════════════════════════════════════════════════════════════ */
+.s2-grid{flex:1;display:grid;grid-template-columns:1.05fr 1fr;gap:3.5vw;align-items:center;min-height:0;}
+.s2-left{display:flex;flex-direction:column;gap:3vh;min-width:0;}
+.s2-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.02;
+  font-size:clamp(48px, 5.6vw, 110px);color:var(--ink);
+}
+.s2-title .o{color:var(--orange-500);}
+
+.s2-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;}
+.s2-mini{
+  padding:2.2vh 1.5vw;
+  background:linear-gradient(135deg, rgba(124,58,237,.05), rgba(249,115,22,.04));
+  border:1px solid var(--border-md);border-radius:14px;
+  display:flex;flex-direction:column;gap:.5vh;
+}
+.s2-mini .num{
+  font-family:var(--font-h);font-weight:700;color:var(--purple-700);letter-spacing:-.03em;line-height:1;
+  font-size:clamp(32px, 3.4vw, 64px);
+}
+.s2-mini .lbl{
+  font-family:var(--font-h);color:var(--ink-2);line-height:1.4;
+  font-size:clamp(13px, 1vw, 19px);
+}
+.s2-mini .lbl b{color:var(--ink);}
+
+.s2-quote{
+  padding:2vh 1.5vw;
+  border-left:5px solid var(--orange-500);
+  background:var(--bg-card);border-radius:12px;
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.5;
+  font-size:clamp(15px, 1.3vw, 25px);
+}
+.s2-quote b{color:var(--orange-600);font-weight:700;}
+
+.s2-right{
+  position:relative;align-self:center;
+  background:linear-gradient(180deg, var(--bg-card) 0%, var(--bg-page) 100%);
+  border:1px solid var(--border-md);border-radius:20px;
+  overflow:hidden;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:18vh 1.2vw 4vh;
+  width:100%;
+}
+.s2-tag{
+  position:absolute;top:2vh;left:1.5vw;
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  font-size:clamp(10px, .75vw, 14px);
+  color:var(--orange-600);font-weight:700;
+}
+.s2-tag::before{content:'⚠ ';color:var(--orange-500);}
+
+.s2-money{
+  position:absolute;top:6.5vh;right:1.8vw;
+  font-family:var(--font-h);font-weight:700;color:var(--purple-700);letter-spacing:-.04em;line-height:1;
+  font-size:clamp(40px, 4.4vw, 80px);
+}
+.s2-money .c{font-size:.5em;color:var(--purple-500);vertical-align:top;line-height:1.6;}
+.s2-money-sub{
+  position:absolute;top:13.5vh;right:1.8vw;
+  font-family:var(--font-m);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);font-weight:700;
+  font-size:clamp(9px, .7vw, 13px);
+}
+
+.s2-building{
+  position:relative;width:14vw;max-width:280px;height:38vh;max-height:380px;
+  display:flex;flex-direction:column-reverse;gap:.5vh;
+}
+.s2-floor{
+  height:11%;background:linear-gradient(180deg, var(--purple-300) 0%, var(--purple-500) 100%);
+  border-radius:6px;border:1px solid var(--purple-700);
+  transform-origin:bottom;transform:scaleY(0);position:relative;
+}
+.s2-floor::after{
+  content:'';position:absolute;inset:8px 18px;
+  background:repeating-linear-gradient(90deg, rgba(255,255,255,.45) 0 16px, transparent 16px 28px);
+  border-radius:2px;
+}
+.slide.active .s2-floor{animation:s2-rise .55s cubic-bezier(.5,1.4,.6,1) forwards;}
+.slide.active .s2-floor:nth-child(1){animation-delay:0s;}
+.slide.active .s2-floor:nth-child(2){animation-delay:.45s;}
+.slide.active .s2-floor:nth-child(3){animation-delay:.9s;}
+.slide.active .s2-floor:nth-child(4){animation-delay:1.35s;}
+.slide.active .s2-floor:nth-child(5){animation-delay:1.8s;}
+.slide.active .s2-floor:nth-child(6){animation-delay:2.25s;}
+.slide.active .s2-floor:nth-child(7){animation-delay:2.7s;}
+.slide.active .s2-floor:nth-child(8){animation-delay:3.15s;}
+@keyframes s2-rise{0%{transform:scaleY(0);opacity:.4;}100%{transform:scaleY(1);opacity:1;}}
+
+.s2-base{
+  position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);
+  width:18vw;max-width:340px;height:2.2vh;max-height:24px;background:var(--ink);border-radius:6px;
+}
+.s2-cash{
+  position:absolute;left:2vw;bottom:18vh;
+  width:5.2vw;height:5.2vw;min-width:78px;min-height:78px;max-width:108px;max-height:108px;
+  background:linear-gradient(135deg, var(--orange-300), var(--orange-600));
+  border-radius:18px 18px 14px 14px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-h);font-weight:700;color:#fff;
+  font-size:clamp(30px, 3vw, 58px);
+  box-shadow:0 12px 30px rgba(249,115,22,.35);
+  animation:s2-pulse 2.4s ease-in-out infinite;
+}
+.s2-cash::before{
+  content:'';position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  width:40px;height:12px;background:var(--orange-700);border-radius:6px 6px 2px 2px;
+}
+.s2-lock{
+  position:absolute;width:2.2vw;height:2.2vw;min-width:34px;min-height:34px;max-width:46px;max-height:46px;
+  border-radius:50%;background:#fff;border:3px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-h);font-weight:700;color:var(--ink);
+  font-size:clamp(13px, 1.2vw, 24px);
+}
+@keyframes s2-pulse{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-6px) rotate(2deg);}}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 3 — SOLUTION
+   ════════════════════════════════════════════════════════════════════ */
+.s3-stage{flex:1;display:flex;flex-direction:column;gap:3vh;min-height:0;}
+.s3-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(48px, 5.6vw, 110px);color:var(--ink);
+}
+.s3-title .p{color:var(--purple-500);}
+.s3-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.4;
+  font-size:clamp(15px, 1.4vw, 28px);max-width:75%;
+}
+
+.s3-pipe{
+  flex:1;position:relative;
+  display:grid;grid-template-columns:1fr auto 1fr auto 1fr;
+  align-items:center;gap:1.7vw;padding:2vh 0;min-height:0;
+}
+.s3-node{
+  background:#fff;border:1.5px solid var(--border-md);border-radius:18px;
+  padding:3vh 1.8vw;display:flex;flex-direction:column;align-items:center;gap:1.4vh;
+  position:relative;height:100%;justify-content:center;
+}
+.s3-node.glow-p{box-shadow:0 0 0 1px var(--purple-300), 0 18px 50px rgba(124,58,237,.22);}
+.s3-node.glow-o{box-shadow:0 0 0 1px var(--orange-300), 0 18px 50px rgba(249,115,22,.22);}
+.s3-node .icon{
+  width:5.5vw;height:5.5vw;min-width:80px;min-height:80px;max-width:130px;max-height:130px;
+  display:flex;align-items:center;justify-content:center;
+}
+.s3-node .label{
+  font-family:var(--font-h);font-weight:700;color:var(--ink);text-align:center;letter-spacing:-.01em;
+  font-size:clamp(14px, 1.25vw, 26px);line-height:1.2;
+}
+.s3-node .sub{
+  font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:700;text-align:center;
+  font-size:clamp(9px, .75vw, 14px);
+}
+.s3-arrow{
+  display:flex;flex-direction:column;align-items:center;gap:1vh;
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--orange-600);font-weight:700;
+  font-size:clamp(11px, .85vw, 16px);
+}
+.s3-arrow svg{width:8.2vw;min-width:110px;max-width:170px;height:auto;}
+.s3-arrow .a-lbl{
+  padding:.55vh 1vw;background:rgba(249,115,22,.12);
+  border:1px solid rgba(249,115,22,.36);border-radius:18px;
+  box-shadow:0 4px 14px rgba(249,115,22,.10);
+}
+.s3-arrow .a-lbl b{color:var(--orange-600);font-weight:700;}
+.s3-token{
+  position:absolute;top:-.9vh;left:50%;transform:translateX(-50%);
+  font-family:var(--font-m);letter-spacing:.2em;text-transform:uppercase;
+  font-size:clamp(9px, .7vw, 13px);
+  background:#fff;border:1px solid var(--border-md);border-radius:12px;padding:.4vh .9vw;
+  color:var(--purple-600);font-weight:700;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 4 — HOW IT WORKS · animated flow (dark)
+   ════════════════════════════════════════════════════════════════════ */
+.s4 .glow.p4{width:55vw;height:55vw;top:-20vw;left:-12vw;}
+.s4 .glow.o4{width:42vw;height:42vw;bottom:-18vw;right:-9vw;}
+
+.s4-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(36px, 4vw, 78px);color:#fff;margin-bottom:.6vh;
+}
+.s4-title .o{color:var(--orange-400);}
+.s4-sub{
+  font-family:var(--font-h);font-weight:500;color:rgba(255,255,255,.72);line-height:1.4;
+  font-size:clamp(13px, 1.1vw, 22px);margin-bottom:.6vh;
+}
+
+.s4-stage{
+  flex:1;position:relative;
+  border:1px solid rgba(255,255,255,.10);border-radius:24px;
+  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.005));
+  overflow:hidden;min-height:0;
+}
+.s4-svg{position:absolute;inset:0;width:100%;height:100%;}
+
+.s4-view{
+  position:absolute;inset:0;
+  opacity:0;visibility:hidden;
+  transition:opacity .55s ease, visibility .55s;
+}
+.s4-view.active{opacity:1;visibility:visible;}
+
+.s4-heading-wrap{position:relative;}
+.s4 .s4-heading-v1, .s4 .s4-heading-v2{transition:opacity .45s ease, transform .45s ease;}
+.s4 .s4-heading-v2{position:absolute;top:0;left:0;right:0;opacity:0;transform:translateY(8px);pointer-events:none;}
+.s4[data-step="1"] .s4-heading-v1{opacity:0;transform:translateY(-8px);pointer-events:none;}
+.s4[data-step="1"] .s4-heading-v2{opacity:1;transform:translateY(0);}
+
+.s4-legend{
+  position:absolute;bottom:2vh;left:1.4vw;right:1.4vw;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:1vw;
+  font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;
+  font-size:clamp(10px, .75vw, 14px);
+  color:rgba(255,255,255,.7);font-weight:700;
+}
+.s4-legend .lg{display:flex;align-items:center;gap:.55vw;}
+.s4-legend .sw{width:.85vw;height:.85vw;min-width:12px;min-height:12px;border-radius:3px;}
+.s4-legend .sw.usdc{background:var(--orange-500);}
+.s4-legend .sw.fiat{background:#10B981;}
+.s4-legend .sw.profit{background:var(--purple-400);}
+.s4-legend .sw.token{background:#FFFFFF;}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 5 — YIELD
+   ════════════════════════════════════════════════════════════════════ */
+.s5-grid{flex:1;display:grid;grid-template-columns:.95fr 1.05fr;gap:3.5vw;align-items:center;min-height:0;}
+.s5-left{display:flex;flex-direction:column;gap:2.5vh;min-width:0;}
+.s5-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(48px, 5.6vw, 110px);color:var(--ink);
+}
+.s5-title .o{color:var(--orange-500);}
+.s5-pull{
+  padding:2vh 1.5vw;
+  background:var(--bg-panel);border-left:5px solid var(--purple-500);border-radius:12px;
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.5;
+  font-size:clamp(15px, 1.3vw, 25px);
+}
+.s5-pull b{color:var(--purple-700);font-weight:700;}
+
+.s5-equation{
+  background:var(--bg-card);border:1px solid var(--border-md);border-radius:16px;
+  padding:2.2vh 1.6vw;display:flex;flex-direction:column;gap:1.1vh;
+}
+.s5-equation .row{
+  display:grid;grid-template-columns:1.5vw 1fr auto;gap:1vw;align-items:center;
+  font-family:var(--font-h);
+}
+.s5-equation .row .op{font-size:clamp(16px, 1.4vw, 28px);font-weight:700;color:var(--ink-3);text-align:center;line-height:1;}
+.s5-equation .row .lbl{font-size:clamp(13px, 1.1vw, 22px);color:var(--ink-2);font-weight:500;}
+.s5-equation .row .val{font-size:clamp(15px, 1.4vw, 28px);font-weight:700;letter-spacing:-.01em;text-align:right;}
+.s5-equation .row .val.orange{color:var(--orange-500);}
+.s5-equation .row .val.purple{color:var(--purple-500);}
+.s5-equation .row.total .lbl{color:var(--ink);font-weight:700;font-size:clamp(14px, 1.2vw, 24px);}
+.s5-equation .row.total .val{color:var(--ink);font-size:clamp(20px, 1.9vw, 38px);}
+.s5-equation .row.total .op{color:var(--orange-500);}
+.s5-equation hr{border:none;border-top:1px dashed var(--border-md);margin:.6vh 0;}
+
+.s5-right{
+  background:linear-gradient(135deg, var(--purple-800) 0%, var(--purple-700) 100%);color:#fff;
+  border-radius:24px;padding:2.6vh 2vw;
+  display:flex;flex-direction:column;gap:1.5vh;
+  position:relative;overflow:hidden;
+  align-self:center;
+}
+.s5-right .glow{width:30vw;height:30vw;top:-12vw;right:-12vw;background:radial-gradient(circle, rgba(249,115,22,.42) 0%, transparent 65%);}
+.s5-big{
+  font-family:var(--font-h);font-weight:700;color:var(--orange-400);
+  letter-spacing:-.04em;line-height:.95;position:relative;white-space:nowrap;
+  font-size:clamp(64px, 7.2vw, 140px);
+}
+.s5-big sup{font-size:.32em;vertical-align:top;line-height:1.4;}
+.s5-big .range{
+  font-size:clamp(13px, 1.15vw, 24px);
+  color:rgba(255,255,255,.7);font-weight:500;display:block;letter-spacing:0;
+  line-height:1.25;margin-top:.5vh;white-space:normal;
+}
+
+.s5-stack{display:flex;flex-direction:column;gap:1.2vh;position:relative;}
+.s5-stack-eyebrow{
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  font-size:clamp(9px, .75vw, 13px);
+  color:rgba(255,255,255,.55);font-weight:700;
+}
+.s5-stack-bar{
+  display:flex;height:9vh;max-height:120px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;overflow:hidden;
+}
+.s5-stack-seg{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vh;
+  position:relative;transform:scaleX(0);transform-origin:left;
+}
+.slide.active .s5-stack-seg{animation:s5-grow 1s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s5-stack-seg.holders{animation-delay:.25s;}
+.slide.active .s5-stack-seg.structa{animation-delay:.55s;}
+.s5-stack-seg.holders{background:linear-gradient(135deg, var(--orange-500), var(--orange-400));}
+.s5-stack-seg.structa{background:linear-gradient(135deg, var(--purple-400), var(--purple-300));}
+.s5-stack-seg .lbl{
+  font-family:var(--font-m);font-size:clamp(9px, .7vw, 13px);
+  letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.95);font-weight:700;
+}
+.s5-stack-seg .val{
+  font-family:var(--font-h);font-weight:700;color:#fff;letter-spacing:-.02em;line-height:1;
+  font-size:clamp(16px, 1.5vw, 32px);
+}
+.s5-stack-legend{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;
+  font-size:clamp(10px, .75vw, 14px);
+  color:rgba(255,255,255,.7);font-weight:700;
+}
+.s5-stack-legend .lg{display:flex;align-items:center;gap:.55vw;}
+.s5-stack-legend .sw{width:.85vw;height:.85vw;min-width:11px;min-height:11px;border-radius:3px;}
+.s5-stack-legend .sw.o{background:var(--orange-500);}
+.s5-stack-legend .sw.p{background:var(--purple-300);}
+
+.s5-bench-head{
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  font-size:clamp(9px, .75vw, 13px);
+  color:rgba(255,255,255,.55);font-weight:700;margin-top:.5vh;
+}
+.s5-bars{display:flex;flex-direction:column;gap:1.5vh;position:relative;}
+.s5-bar{display:grid;grid-template-columns:11vw 1fr 8vw;gap:1.2vw;align-items:center;}
+.s5-bar .lbl{font-family:var(--font-h);font-weight:600;color:#fff;font-size:clamp(13px, 1.05vw, 22px);}
+.s5-bar.dim .lbl{color:rgba(255,255,255,.55);}
+.s5-bar .track{height:3.5vh;max-height:48px;background:rgba(255,255,255,.10);border-radius:10px;overflow:hidden;}
+.s5-bar .fill{
+  height:100%;border-radius:10px;
+  background:linear-gradient(90deg, var(--orange-500), var(--orange-400));
+  transform:scaleX(0);transform-origin:left;
+}
+.s5-bar.dim .fill{background:rgba(255,255,255,.30);}
+.slide.active .s5-bar .fill{animation:s5-grow 1s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s5-bar:nth-child(1) .fill{animation-delay:.2s;}
+.slide.active .s5-bar:nth-child(2) .fill{animation-delay:.5s;}
+.slide.active .s5-bar:nth-child(3) .fill{animation-delay:.8s;}
+@keyframes s5-grow{to{transform:scaleX(1);}}
+.s5-bar .val{
+  font-family:var(--font-h);font-weight:700;text-align:right;
+  color:var(--orange-400);letter-spacing:-.01em;
+  font-size:clamp(15px, 1.5vw, 32px);
+}
+.s5-bar.dim .val{color:rgba(255,255,255,.55);}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 6 — TRACTION / WHY US
+   ════════════════════════════════════════════════════════════════════ */
+.s6-grid{flex:1;display:grid;grid-template-columns:1fr 1.1fr;gap:3.5vw;align-items:center;min-height:0;}
+.s6-left{display:flex;flex-direction:column;gap:2.6vh;min-width:0;}
+.s6-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(40px, 5.4vw, 105px);color:var(--ink);
+}
+.s6-title .o{color:var(--orange-500);}
+.s6-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.45;
+  font-size:clamp(14px, 1.3vw, 26px);
+}
+.s6-sub b{color:var(--ink);font-weight:700;}
+
+.s6-right{display:flex;flex-direction:column;gap:2vh;min-width:0;}
+.s6-partner{
+  padding:3vh 2vw;
+  background:linear-gradient(135deg, rgba(249,115,22,.08), rgba(124,58,237,.06));
+  border:1px solid var(--border-md);border-left:6px solid var(--orange-500);
+  border-radius:18px;
+  display:grid;grid-template-columns:11vw 1fr auto;gap:1.6vw;align-items:center;position:relative;
+}
+.s6-partner-tag{
+  position:absolute;top:1.2vh;right:1.4vw;
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  color:var(--orange-600);font-weight:700;
+  font-size:clamp(10px, .8vw, 14px);
+}
+.s6-logo.s6-logo-person{background:transparent;border:none;padding:0;}
+.s6-person-circle{
+  width:11vw;height:11vw;max-width:200px;max-height:200px;min-width:130px;min-height:130px;
+  border-radius:50%;border:3px solid var(--orange-400);margin:auto;
+  background-size:cover;background-position:50% 15%;
+  background-repeat:no-repeat;background-color:#ece6de;
+}
+.s6-person-circle img{display:none;}
+.s6-info .role{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;font-size:clamp(10px, .8vw, 15px);}
+.s6-info .name{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin-top:.4vh;font-size:clamp(20px, 1.85vw, 38px);}
+.s6-info .desc{font-family:var(--font-h);color:var(--ink-2);line-height:1.4;margin-top:.6vh;font-size:clamp(12px, 1vw, 20px);}
+.s6-info .desc b{color:var(--purple-600);}
+.s6-years{display:flex;flex-direction:column;align-items:center;padding-left:1.5vw;border-left:1px solid var(--border-md);}
+.s6-years .num{font-family:var(--font-h);font-weight:700;color:var(--orange-500);letter-spacing:-.04em;line-height:.9;font-size:clamp(54px, 6vw, 110px);}
+.s6-years .lbl{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;text-align:center;margin-top:.4vh;font-size:clamp(9px, .7vw, 13px);}
+
+.s6-creds{display:grid;grid-template-columns:repeat(4, 1fr);gap:1vw;}
+.s6-tile{
+  padding:2.2vh 1vw;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;gap:.7vh;text-align:center;
+  border-top:4px solid var(--purple-500);
+}
+.s6-tile:nth-child(1),.s6-tile:nth-child(4){border-top-color:var(--orange-500);}
+.s6-tile .num{font-family:var(--font-h);font-weight:700;color:var(--purple-500);letter-spacing:-.02em;line-height:1;font-size:clamp(24px, 2.4vw, 46px);}
+.s6-tile:nth-child(1) .num,.s6-tile:nth-child(4) .num{color:var(--orange-500);}
+.s6-tile .num small{font-size:.6em;color:var(--ink-3);font-weight:600;}
+.s6-tile .lbl{font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);line-height:1.3;font-weight:700;font-size:clamp(9px, .75vw, 13px);}
+
+.s6-setta-row{
+  display:flex;align-items:center;gap:1.4vw;
+  padding:2vh 1.8vw;background:rgba(255,255,255,.04);
+  border-radius:14px;border:1px solid var(--border-md);
+  flex-wrap:wrap;
+}
+.s6-setta-row img{max-height:9vh;object-fit:contain;}
+.s6-setta-row .s6-setta-wordmark{font-family:Space Grotesk,var(--font-h);font-weight:700;color:var(--ink);letter-spacing:.05em;font-size:clamp(34px, 3.2vw, 60px);}
+.s6-setta-lbl{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;white-space:nowrap;font-size:clamp(11px, .9vw, 17px);}
+.s6-setta-sep{width:1px;height:2.5vh;background:var(--border-md);flex-shrink:0;}
+.s6-setta-certs{display:flex;flex-direction:column;gap:.6vh;margin-left:auto;align-items:stretch;}
+.s6-setta-cert{font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;color:var(--purple-600);font-weight:700;padding:.85vh 1.25vw;background:rgba(124,58,237,.10);border-radius:9px;white-space:nowrap;font-size:clamp(13px, 1.1vw, 19px);text-align:center;}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 7 — PILOT PROJECT
+   ════════════════════════════════════════════════════════════════════ */
+.s-pilot-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(40px, 4.6vw, 90px);color:var(--ink);margin-bottom:.7vh;
+}
+.s-pilot-title .o{color:var(--orange-500);}
+.s-pilot-title .p{color:var(--purple-500);}
+.s-pilot-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.4;
+  font-size:clamp(14px, 1.2vw, 24px);margin-bottom:2vh;max-width:90%;
+}
+.s-pilot-sub b{color:var(--ink);font-weight:700;}
+
+.s-pilot-grid{flex:1;display:grid;grid-template-columns:1.18fr 1fr;gap:2.5vw;align-items:stretch;min-height:0;}
+.s-pilot-photos{display:flex;flex-direction:column;gap:1.2vh;min-height:0;}
+.s-pilot-hero{
+  width:100%;flex:1.6;min-height:0;border-radius:16px;overflow:hidden;
+  position:relative;
+  box-shadow:0 24px 56px rgba(13,13,30,.20);
+  border:1px solid var(--border);
+  opacity:0;transform:translateY(18px);
+}
+.slide.active .s-pilot-hero{animation:s-pilot-in .6s cubic-bezier(.4,1.2,.5,1) forwards;animation-delay:.10s;}
+@keyframes s-pilot-in{to{opacity:1;transform:translateY(0);}}
+.s-pilot-hero img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 6s ease;}
+.slide.active .s-pilot-hero img{transform:scale(1.04);}
+
+.s-pilot-hero .badge{
+  position:absolute;top:1.4vh;left:1vw;
+  display:inline-flex;align-items:center;gap:.6vw;
+  padding:.7vh 1vw;background:rgba(13,13,30,.78);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.22);border-radius:999px;
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:#fff;font-weight:700;
+  font-size:clamp(9px, .7vw, 13px);
+}
+.s-pilot-hero .badge .pulse{
+  width:.55vw;height:.55vw;min-width:7px;min-height:7px;border-radius:50%;background:#10B981;
+  animation:s-pilot-pulse 2s ease-in-out infinite;
+}
+@keyframes s-pilot-pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.55);}50%{opacity:.7;box-shadow:0 0 0 8px rgba(16,185,129,0);}}
+.s-pilot-hero .footer-tag{
+  position:absolute;bottom:1.4vh;right:1vw;
+  padding:.6vh .9vw;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);
+  border-radius:8px;
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink);font-weight:700;
+  font-size:clamp(9px, .7vw, 12px);
+}
+
+.s-pilot-thumbs{display:grid;grid-template-columns:repeat(3, 1fr);gap:1vw;flex:1;min-height:0;}
+.s-pilot-thumb{
+  border-radius:12px;overflow:hidden;
+  border:1px solid var(--border);
+  box-shadow:0 8px 18px rgba(13,13,30,.10);
+  opacity:0;transform:translateY(14px);
+  transition:transform .35s ease, box-shadow .35s ease;
+}
+.slide.active .s-pilot-thumb{animation:s-pilot-in .55s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s-pilot-thumb:nth-child(1){animation-delay:.32s;}
+.slide.active .s-pilot-thumb:nth-child(2){animation-delay:.45s;}
+.slide.active .s-pilot-thumb:nth-child(3){animation-delay:.58s;}
+.s-pilot-thumb:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(13,13,30,.16);}
+.s-pilot-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+
+.s-pilot-right{display:flex;flex-direction:column;gap:1.2vh;height:100%;min-height:0;}
+.s-pilot-partner{
+  display:flex;align-items:center;gap:1.4vw;
+  padding:2vh 1.6vw;
+  background:linear-gradient(135deg, rgba(124,58,237,.06), rgba(249,115,22,.06));
+  border:1px solid var(--border);border-radius:14px;
+  opacity:0;transform:translateX(20px);
+}
+.slide.active .s-pilot-partner{animation:s-pilot-side .55s cubic-bezier(.4,1.2,.5,1) forwards;animation-delay:.22s;}
+@keyframes s-pilot-side{to{opacity:1;transform:translateX(0);}}
+.s-pilot-partner .logo{
+  width:5vw;height:4vh;min-width:64px;min-height:48px;max-width:90px;max-height:70px;
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px;flex-shrink:0;
+}
+.s-pilot-partner .logo img{max-width:100%;max-height:100%;object-fit:contain;}
+.s-pilot-partner .meta{flex:1;}
+.s-pilot-partner .meta .role{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;font-size:clamp(9px, .7vw, 13px);}
+.s-pilot-partner .meta .name{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin-top:.3vh;font-size:clamp(16px, 1.5vw, 30px);}
+.s-pilot-partner .meta .desc{font-family:var(--font-h);color:var(--ink-2);line-height:1.4;margin-top:.5vh;font-size:clamp(11px, .85vw, 16px);}
+.s-pilot-partner .meta .desc b{color:var(--purple-600);font-weight:700;}
+.s-pilot-partner .tag{
+  padding:.5vh .9vw;background:var(--orange-500);color:#fff;border-radius:6px;
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;font-weight:700;
+  font-size:clamp(9px, .7vw, 13px);flex-shrink:0;
+}
+
+.s-pilot-specs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1vw;min-height:0;}
+.s-pilot-spec{
+  padding:2vh 1.4vw;background:linear-gradient(180deg, var(--bg-card), #fff);
+  border:1px solid var(--border);border-radius:12px;
+  border-top:4px solid var(--orange-500);
+  display:flex;flex-direction:column;justify-content:space-between;gap:.7vh;
+  opacity:0;transform:translateY(14px);min-height:0;
+}
+.slide.active .s-pilot-spec{animation:s-pilot-in .5s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s-pilot-spec:nth-child(1){animation-delay:.40s;}
+.slide.active .s-pilot-spec:nth-child(2){animation-delay:.52s;}
+.slide.active .s-pilot-spec:nth-child(3){animation-delay:.64s;}
+.slide.active .s-pilot-spec:nth-child(4){animation-delay:.76s;}
+.s-pilot-spec:nth-child(2){border-top-color:var(--purple-500);}
+.s-pilot-spec:nth-child(3){border-top-color:#10B981;}
+.s-pilot-spec:nth-child(4){border-top-color:var(--purple-500);}
+.s-pilot-spec .lbl{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;font-size:clamp(9px, .7vw, 13px);}
+.s-pilot-spec .bot{display:flex;flex-direction:column;gap:.5vh;}
+.s-pilot-spec .val{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.05;font-size:clamp(20px, 1.9vw, 38px);}
+.s-pilot-spec .val .o{color:var(--orange-500);}
+.s-pilot-spec .val .p{color:var(--purple-500);}
+.s-pilot-spec .val .g{color:#10B981;}
+.s-pilot-spec .sub{font-family:var(--font-h);color:var(--ink-3);line-height:1.4;font-weight:500;font-size:clamp(11px, .85vw, 16px);}
+.s-pilot-spec .sub b{color:var(--ink);font-weight:700;}
+
+.s-pilot-callout{
+  display:flex;align-items:center;gap:1vw;
+  padding:1.4vh 1.4vw;background:#0D0D1E;color:#fff;border-radius:12px;
+  opacity:0;transform:translateY(14px);
+}
+.slide.active .s-pilot-callout{animation:s-pilot-in .55s cubic-bezier(.4,1.2,.5,1) forwards;animation-delay:.88s;}
+.s-pilot-callout .icon{
+  width:2vw;height:2vw;min-width:30px;min-height:30px;border-radius:50%;background:rgba(16,185,129,.18);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  color:#34D399;font-family:var(--font-h);font-weight:700;font-size:clamp(13px, 1.1vw, 22px);
+}
+.s-pilot-callout .text{
+  font-family:var(--font-h);line-height:1.4;color:rgba(255,255,255,.86);
+  font-size:clamp(12px, 1vw, 18px);
+}
+.s-pilot-callout .text b{color:#fff;font-weight:700;}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 8 — ROADMAP
+   ════════════════════════════════════════════════════════════════════ */
+.s7-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(48px, 5.2vw, 100px);color:var(--ink);margin-bottom:.6vh;
+}
+.s7-title .o{color:var(--orange-500);}
+.s7-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.4;
+  font-size:clamp(14px, 1.25vw, 26px);margin-bottom:3vh;
+}
+
+.s7-track{
+  flex:1;display:grid;grid-template-columns:repeat(5, 1fr);gap:1.4vw;
+  align-items:end;padding:0 .8vw;position:relative;min-height:0;
+}
+.s7-track::before{
+  content:'';position:absolute;bottom:7.5vh;left:8%;right:8%;height:3px;
+  background:linear-gradient(90deg, var(--orange-500), var(--purple-500));opacity:.30;z-index:0;
+}
+.s7-step{
+  display:flex;flex-direction:column;align-items:center;gap:1.7vh;position:relative;z-index:1;
+  opacity:0;transform:translateY(20px);height:100%;justify-content:flex-end;
+}
+.slide.active .s7-step{animation:s7-in .55s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s7-step:nth-child(1){animation-delay:.1s;}
+.slide.active .s7-step:nth-child(2){animation-delay:.35s;}
+.slide.active .s7-step:nth-child(3){animation-delay:.6s;}
+.slide.active .s7-step:nth-child(4){animation-delay:.85s;}
+.slide.active .s7-step:nth-child(5){animation-delay:1.1s;}
+@keyframes s7-in{to{opacity:1;transform:translateY(0);}}
+
+.s7-block{
+  width:100%;background:linear-gradient(180deg, var(--bg-card), #fff);
+  border:1px solid var(--border);border-top:5px solid var(--orange-500);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:2.6vh 1vw;gap:1.4vh;
+}
+.s7-step:nth-child(3) .s7-block,.s7-step:nth-child(4) .s7-block,.s7-step:nth-child(5) .s7-block{border-top-color:var(--purple-500);}
+.s7-step:nth-child(5) .s7-block{background:linear-gradient(180deg, rgba(124,58,237,.08), #fff);}
+.s7-step:nth-child(1) .s7-block{height:32%;}
+.s7-step:nth-child(2) .s7-block{height:46%;}
+.s7-step:nth-child(3) .s7-block{height:60%;}
+.s7-step:nth-child(4) .s7-block{height:76%;}
+.s7-step:nth-child(5) .s7-block{height:92%;}
+.s7-block .ver{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1;font-size:clamp(32px, 3.4vw, 66px);}
+.s7-block .kw{font-family:var(--font-m);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);text-align:center;line-height:1.4;font-weight:700;font-size:clamp(10px, .85vw, 16px);}
+.s7-step .q{font-family:var(--font-m);font-weight:700;letter-spacing:.18em;color:var(--orange-500);font-size:clamp(17px, 1.55vw, 30px);}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 9 — USE OF FUNDS
+   ════════════════════════════════════════════════════════════════════ */
+.s-fund-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(48px, 5.2vw, 100px);color:var(--ink);margin-bottom:1vh;
+}
+.s-fund-title .o{color:var(--orange-500);}
+.s-fund-title .p{color:var(--purple-500);}
+.s-fund-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.4;
+  font-size:clamp(14px, 1.3vw, 26px);margin-bottom:2.5vh;max-width:60%;
+}
+.s-fund-sub b{color:var(--ink);font-weight:700;}
+
+.s-fund-grid{flex:1;display:grid;grid-template-columns:1fr 1.05fr;gap:3.5vw;align-items:center;min-height:0;}
+
+.s-fund-chart-wrap{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;min-height:0;
+}
+.s-fund-chart{width:100%;max-width:80vh;height:auto;max-height:100%;}
+.s-fund-total{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;
+}
+.s-fund-total .num{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.04em;line-height:1;font-size:clamp(40px, 4.3vw, 90px);}
+.s-fund-total .lbl{font-family:var(--font-m);letter-spacing:.32em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-top:.7vh;font-size:clamp(10px, .8vw, 14px);}
+.s-fund-total .meta{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-4);font-weight:700;margin-top:.4vh;font-size:clamp(9px, .7vw, 12px);}
+
+.s-fund-chart{opacity:0;transform:scale(.88);transition:opacity .6s ease, transform .7s cubic-bezier(.4,1.2,.5,1);}
+.slide.active .s-fund-chart{opacity:1;transform:scale(1);}
+.s-fund-seg{opacity:0;}
+.slide.active .s-fund-seg{animation:fund-fade .5s ease forwards;}
+.slide.active .s-fund-seg:nth-of-type(1){animation-delay:.30s;}
+.slide.active .s-fund-seg:nth-of-type(2){animation-delay:.45s;}
+.slide.active .s-fund-seg:nth-of-type(3){animation-delay:.60s;}
+.slide.active .s-fund-seg:nth-of-type(4){animation-delay:.75s;}
+.slide.active .s-fund-seg:nth-of-type(5){animation-delay:.90s;}
+@keyframes fund-fade{to{opacity:1;}}
+
+.s-fund-rows{display:flex;flex-direction:column;gap:1vh;}
+.s-fund-row{
+  display:grid;grid-template-columns:1.1vw 1fr auto;gap:1.2vw;align-items:center;
+  padding:1.4vh 1.3vw;background:#fff;border:1px solid var(--border);border-radius:12px;
+  border-left:5px solid var(--orange-500);
+  opacity:0;transform:translateX(20px);
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.slide.active .s-fund-row{animation:fund-row-in .5s ease forwards;}
+.slide.active .s-fund-row:nth-child(1){animation-delay:.55s;}
+.slide.active .s-fund-row:nth-child(2){animation-delay:.7s;}
+.slide.active .s-fund-row:nth-child(3){animation-delay:.85s;}
+.slide.active .s-fund-row:nth-child(4){animation-delay:1.0s;}
+.slide.active .s-fund-row:nth-child(5){animation-delay:1.15s;}
+@keyframes fund-row-in{to{opacity:1;transform:translateX(0);}}
+.s-fund-row:hover{transform:translateX(4px);box-shadow:0 4px 16px rgba(13,13,30,.06);}
+.s-fund-row .sw{width:1.1vw;height:1.1vw;min-width:14px;min-height:14px;border-radius:4px;background:var(--orange-500);}
+.s-fund-row .meta-text .name{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.005em;line-height:1.1;font-size:clamp(13px, 1.1vw, 22px);}
+.s-fund-row .meta-text .desc{font-family:var(--font-h);color:var(--ink-3);line-height:1.35;margin-top:.4vh;font-size:clamp(11px, .85vw, 16px);}
+.s-fund-row .figs{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:.4vh;}
+.s-fund-row .figs .amt{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1;font-size:clamp(15px, 1.35vw, 28px);}
+.s-fund-row .figs .pct{font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;font-size:clamp(9px, .7vw, 13px);}
+.s-fund-row.c-marketing{border-left-color:#F97316;}
+.s-fund-row.c-marketing .sw{background:#F97316;}
+.s-fund-row.c-dev{border-left-color:#7C3AED;}
+.s-fund-row.c-dev .sw{background:#7C3AED;}
+.s-fund-row.c-tokens{border-left-color:#10B981;}
+.s-fund-row.c-tokens .sw{background:#10B981;}
+.s-fund-row.c-ops{border-left-color:#FB923C;}
+.s-fund-row.c-ops .sw{background:#FB923C;}
+.s-fund-row.c-audit{border-left-color:#A78BFA;}
+.s-fund-row.c-audit .sw{background:#A78BFA;}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 10 — TEAM
+   ════════════════════════════════════════════════════════════════════ */
+.s-team-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.025em;line-height:1.0;
+  font-size:clamp(48px, 5.2vw, 100px);color:var(--ink);margin-bottom:1vh;
+}
+.s-team-title .o{color:var(--orange-500);}
+.s-team-title .p{color:var(--purple-500);}
+.s-team-sub{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.4;
+  font-size:clamp(14px, 1.3vw, 26px);margin-bottom:3vh;max-width:80%;
+}
+.s-team-sub b{color:var(--ink);font-weight:700;}
+
+.s-team-grid{
+  flex:1;display:grid;grid-template-columns:repeat(2, 1fr);gap:2.4vw;
+  align-items:stretch;min-height:0;width:100%;max-width:1280px;margin:0 auto;
+}
+.s-team-member{
+  display:flex;flex-direction:column;gap:1.8vh;
+  padding:3.2vh 2.2vw;background:linear-gradient(180deg, var(--bg-card), #fff);
+  border:1px solid var(--border);border-radius:22px;
+  border-top:6px solid var(--orange-500);
+  position:relative;height:100%;
+  opacity:0;transform:translateY(24px);
+  box-shadow:0 18px 42px rgba(13,13,30,.07);
+  min-height:0;
+}
+.slide.active .s-team-member{animation:s-team-in .6s cubic-bezier(.4,1.2,.5,1) forwards;}
+.slide.active .s-team-member:nth-child(1){animation-delay:.15s;}
+.slide.active .s-team-member:nth-child(2){animation-delay:.32s;}
+@keyframes s-team-in{to{opacity:1;transform:translateY(0);}}
+.s-team-member:nth-child(2){border-top-color:var(--purple-500);}
+
+.s-team-header{display:flex;align-items:center;gap:1.6vw;width:100%;}
+.s-team-photo{
+  width:9vw;height:9vw;min-width:128px;min-height:128px;max-width:170px;max-height:170px;
+  border-radius:50%;overflow:hidden;background:#fff;flex-shrink:0;
+  box-shadow:0 0 0 3px #fff,0 0 0 6px var(--orange-500),0 14px 34px rgba(13,13,30,.20);
+}
+.s-team-member:nth-child(2) .s-team-photo{
+  box-shadow:0 0 0 3px #fff,0 0 0 6px var(--purple-500),0 14px 34px rgba(13,13,30,.20);
+}
+.s-team-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.s-team-photo img.pos-top{object-position:50% 18%;}
+.s-team-photo img.pos-mid{object-position:50% 35%;}
+.s-team-photo img.pos-face{object-position:50% 45%;}
+
+.s-team-info{display:flex;flex-direction:column;gap:.5vh;flex:1;min-width:0;}
+.s-team-info .name{font-family:var(--font-h);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.05;font-size:clamp(20px, 1.95vw, 38px);}
+.s-team-info .role{
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--orange-500);font-weight:700;line-height:1.4;font-size:clamp(11px, .85vw, 15px);
+}
+.s-team-member:nth-child(2) .role{color:var(--purple-500);}
+.s-team-info .meta{
+  font-family:var(--font-h);color:var(--ink-3);font-weight:500;line-height:1.4;
+  font-size:clamp(12px, .95vw, 17px);margin-top:.3vh;
+}
+.s-team-info .meta b{color:var(--ink);font-weight:700;}
+
+.s-team-bio{
+  font-family:var(--font-h);font-weight:500;color:var(--ink-2);line-height:1.5;
+  font-size:clamp(13px, 1.05vw, 19px);width:100%;
+}
+.s-team-bio b{color:var(--ink);font-weight:700;}
+.s-team-bio .o{color:var(--orange-600);font-weight:700;}
+.s-team-bio .p{color:var(--purple-600);font-weight:700;}
+
+.s-team-tags{display:flex;flex-wrap:wrap;gap:.55vw;width:100%;}
+.s-team-tag{
+  padding:.55vh 1.05vw;border-radius:999px;
+  background:rgba(249,115,22,.08);color:var(--orange-700);
+  font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;font-weight:700;
+  font-size:clamp(9px, .72vw, 13px);
+}
+.s-team-member:nth-child(2) .s-team-tag{background:rgba(124,58,237,.08);color:var(--purple-700);}
+
+.s-team-highlight{
+  margin-top:auto;width:100%;
+  display:flex;align-items:center;gap:.9vw;
+  padding:1.2vh 1.3vw;background:#0D0D1E;color:#fff;border-radius:12px;
+}
+.s-team-highlight .icon{
+  width:1.6vw;height:1.6vw;min-width:26px;min-height:26px;border-radius:50%;
+  background:rgba(249,115,22,.22);color:var(--orange-400);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:var(--font-h);font-weight:700;font-size:clamp(11px, .85vw, 15px);
+}
+.s-team-member:nth-child(2) .s-team-highlight .icon{
+  background:rgba(167,139,250,.22);color:var(--purple-300);
+}
+.s-team-highlight .text{
+  font-family:var(--font-m);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.92);font-weight:700;
+  font-size:clamp(10px, .8vw, 14px);line-height:1.4;
+}
+.s-team-highlight .text b{color:#fff;}
+
+.s-team-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:1.4vw;
+  margin-top:2.6vh;padding:1.3vh 1.6vw;background:linear-gradient(90deg, rgba(124,58,237,.05), rgba(249,115,22,.05));
+  border:1px solid var(--border);border-radius:12px;
+  font-family:var(--font-m);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;
+  font-size:clamp(10px, .85vw, 15px);flex-wrap:wrap;
+  width:100%;max-width:1280px;margin-left:auto;margin-right:auto;
+}
+.s-team-foot b{color:var(--ink);}
+.s-team-foot .sep{width:1px;height:1.8vh;background:var(--border-md);}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 11 — CTA / CLOSING (dark)
+   ════════════════════════════════════════════════════════════════════ */
+.s8{padding:0;align-items:center;justify-content:center;}
+.s8 .glow.p8{width:65vw;height:65vw;top:-18vw;right:-18vw;background:radial-gradient(circle, rgba(124,58,237,.36) 0%, transparent 70%);}
+.s8 .glow.o8{width:48vw;height:48vw;bottom:-16vw;left:-13vw;background:radial-gradient(circle, rgba(249,115,22,.30) 0%, transparent 70%);}
+
+.s8-grid{
+  position:relative;width:100%;height:100%;
+  display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;padding:5vh 6vw;
+}
+.s8-left{display:flex;flex-direction:column;gap:2.7vh;min-width:0;}
+.s8-eyebrow{
+  font-family:var(--font-m);letter-spacing:.32em;text-transform:uppercase;
+  color:var(--orange-400);font-weight:700;
+  font-size:clamp(11px, .9vw, 17px);
+}
+.s8-title{
+  font-family:var(--font-h);font-weight:700;letter-spacing:-.04em;line-height:.84;color:#fff;
+  font-size:clamp(56px, 7vw, 140px);
+}
+.s8-title .ln{display:block;}
+.s8-title .ln + .ln{margin-top:.32em;}
+.s8-title em{font-style:normal;color:var(--purple-300);}
+.s8-title .o{color:var(--orange-400);}
+.s8-title .p{color:var(--purple-300);}
+.s8-divider{width:7vw;min-width:80px;height:5px;background:var(--orange-500);border-radius:3px;}
+.s8-tagline{
+  font-family:var(--font-h);font-weight:500;line-height:1.4;color:rgba(255,255,255,.85);
+  font-size:clamp(15px, 1.55vw, 32px);max-width:38vw;
+}
+
+.s8-pillars{display:grid;grid-template-columns:repeat(3, 1fr);gap:1vw;margin-top:.5vh;max-width:42vw;}
+.s8-pillar{
+  padding:1.6vh 1.1vw;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;
+}
+.s8-pillar .word{font-family:var(--font-h);font-weight:700;color:#fff;font-size:clamp(13px, 1.1vw, 22px);}
+.s8-pillar .word .ac{color:var(--purple-300);}
+.s8-pillar .desc{
+  font-size:clamp(11px, .85vw, 16px);
+  color:rgba(255,255,255,.65);margin-top:.5vh;line-height:1.45;
+}
+.s8-meta{
+  display:flex;gap:1vw;
+  font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;
+  color:rgba(255,255,255,.5);font-weight:700;
+  font-size:clamp(10px, .8vw, 14px);
+}
+.s8-meta b{color:#fff;}
+
+.s8-right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;position:relative;}
+.s8-mark{width:24vw;height:24vw;max-width:480px;max-height:480px;min-width:260px;min-height:260px;position:relative;}
+.s8-mark svg{width:100%;height:100%;animation:s8-float 6s ease-in-out infinite;}
+@keyframes s8-float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.s8-wordmark{
+  font-family:var(--font-h);font-weight:700;color:#fff;letter-spacing:-.04em;
+  font-size:clamp(48px, 5.2vw, 100px);
+}
+.s8-wordmark span{color:var(--orange-400);}
+
+.s8-bottom-row{display:flex;align-items:center;gap:1.7vw;flex-wrap:wrap;justify-content:center;}
+.s8-solana-badge{
+  display:flex;align-items:center;gap:.7vw;
+  padding:1.1vh 1.2vw;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);border-radius:12px;
+}
+.s8-solana-badge svg{width:2.3vw;min-width:32px;max-width:46px;height:auto;flex-shrink:0;}
+.s8-solana-badge-text .lbl{font-family:var(--font-m);letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.5);font-weight:700;font-size:clamp(9px, .7vw, 12px);}
+.s8-solana-badge-text .name{font-family:var(--font-h);font-weight:700;color:#fff;letter-spacing:-.01em;line-height:1.1;font-size:clamp(14px, 1.25vw, 26px);}
+.s8-qr-wrap{display:flex;flex-direction:column;align-items:center;gap:.6vh;}
+.s8-qr-wrap img{width:7vw;height:7vw;min-width:100px;min-height:100px;max-width:140px;max-height:140px;border-radius:10px;border:2px solid rgba(255,255,255,.18);}
+.s8-qr-wrap .s8-qr-lbl{font-family:var(--font-m);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);font-weight:700;font-size:clamp(8px, .6vw, 11px);}
+
+.s8-stack{display:flex;flex-direction:column;align-items:stretch;gap:.9vh;}
+.s8-cloak-badge{
+  display:flex;align-items:center;gap:.6vw;
+  padding:.85vh 1.2vw;background:rgba(167,139,250,.06);
+  border:1px solid rgba(167,139,250,.28);border-radius:12px;
+}
+.s8-cloak-badge img{width:7vw;min-width:90px;max-width:120px;height:auto;flex-shrink:0;object-fit:contain;}
+.s8-cloak-badge-text{display:flex;flex-direction:column;}
+.s8-cloak-badge-text .lbl{font-family:var(--font-m);letter-spacing:.24em;text-transform:uppercase;color:rgba(167,139,250,.75);font-weight:700;font-size:clamp(8px, .6vw, 11px);}
+.s8-cloak-badge-text .name{font-family:var(--font-h);font-weight:700;color:rgba(255,255,255,.85);letter-spacing:-.01em;line-height:1.1;font-size:clamp(11px, .9vw, 16px);}
+
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="deck" id="deck">
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 1 — COVER
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide dark s1" data-idx="1">
+      <div class="glow purple p1"></div>
+      <div class="glow orange o1"></div>
+      <div class="hint"><span>navegar</span><kbd>←</kbd><kbd>→</kbd></div>
+
+      <div class="s1-grid">
+        <div class="s1-left">
+          <div class="s1-eyebrow">Demo Day · Pitch v3.1 · 2026</div>
+          <h1 class="s1-title">STRUCT<span class="a">A</span></h1>
+          <p class="s1-tagline">
+            <b>16–22% de APY em USDC</b>, lastreado por crédito da incorporação imobiliária brasileira.<br/>
+            Somos a ponte entre o mercado imobiliário tradicional e o capital on-chain.
+          </p>
+          <div class="s1-meta">
+            <div class="s1-meta-item"><span class="l">Ativo</span><span class="v">RWA · Imobiliário</span></div>
+            <div class="s1-meta-item"><span class="l">Chain</span><span class="v">Solana · USDC</span></div>
+            <div class="s1-meta-item"><span class="l">Rendimento</span><span class="v">16–22% / ano</span></div>
+          </div>
+        </div>
+
+        <div class="s1-right">
+          <div class="s1-stage">
+            <div class="s1-ring r1"></div>
+            <div class="s1-ring r2"></div>
+            <div class="s1-ring r3"></div>
+            <div class="s1-orbit-wrap"><div class="s1-orbit">$</div></div>
+            <div class="s1-orbit-wrap b"><div class="s1-orbit">SPL</div></div>
+            <div class="s1-apy"><span class="lbl">APY Alvo</span><span class="val">19%</span></div>
+            <div class="s1-rwa"><span class="lbl">Classe de Ativo</span><span class="val">RWA</span></div>
+            <div class="s1-logo">
+              <svg viewBox="0 0 292 215" fill="none">
+                <line class="strk" x1="146" y1="105" x2="146" y2="10"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <line class="strk" x1="146" y1="105" x2="228" y2="58"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <line class="strk" x1="146" y1="105" x2="228" y2="152" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <line class="strk" x1="146" y1="105" x2="146" y2="200" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <line class="strk" x1="146" y1="105" x2="64"  y2="152" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <line class="strk" x1="146" y1="105" x2="64"  y2="58"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+                <polygon class="strk" points="146,10 228,58 228,152 146,200 64,152 64,58" fill="none" stroke="#F97316" stroke-width="3" stroke-linejoin="round"/>
+                <polygon class="pnl p1" points="177,52 207,70 207,105 177,88"   fill="#7C3AED"/>
+                <polygon class="pnl p2" points="237,52 237,88 207,105 207,70"   fill="#5B21B6"/>
+                <polygon class="pnl p3" points="207,35 237,52 207,70 177,52"    fill="#8B5CF6"/>
+                <polygon class="pnl p4" points="116,87 146,105 146,140 116,123" fill="#7C3AED"/>
+                <polygon class="pnl p5" points="176,87 176,123 146,140 146,105" fill="#5B21B6"/>
+                <polygon class="pnl p6" points="146,70 176,87 146,105 116,87"   fill="#8B5CF6"/>
+                <polygon class="pnl p7" points="55,122 85,140 85,175 55,158"    fill="#7C3AED"/>
+                <polygon class="pnl p8" points="115,122 115,158 85,175 85,140"  fill="#5B21B6"/>
+                <polygon class="pnl p9" points="85,105 115,122 85,140 55,122"   fill="#8B5CF6"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 2 — PROBLEM
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s2" data-idx="2">
+      <div class="s-head" data-brand data-counter="02 / 10 · Problema"></div>
+
+      <div class="s2-grid">
+        <div class="s2-left">
+          <div class="s-eyebrow">O gap de mercado</div>
+          <h2 class="s2-title">O capital chega <span class="o">tarde demais.</span></h2>
+          <p class="s-sub">Incorporadoras brasileiras congelam milhões do próprio patrimônio antes de um único centavo do banco ser liberado — e pagam caro pela espera.</p>
+
+          <div class="s2-stat-row">
+            <div class="s2-mini">
+              <span class="num">85%</span>
+              <span class="lbl">financiados por bancos brasileiros — mas <b>só liberados após</b> medição de obra.</span>
+            </div>
+            <div class="s2-mini">
+              <span class="num">18–24<span style="font-size:.5em;">m</span></span>
+              <span class="lbl">de capital de giro <b>antes</b> do primeiro desembolso do banco.</span>
+            </div>
+          </div>
+
+          <div class="s2-quote">
+            Ou as incorporadoras queimam patrimônio, ou tomam <b>empréstimos-ponte caros</b> — ambos destroem o retorno.
+          </div>
+        </div>
+
+        <div class="s2-right">
+          <div class="s2-tag">Equity travado no início</div>
+          <div class="s2-money"><span class="c">$</span>1–2M</div>
+          <div class="s2-money-sub">em um projeto de US$ 10M</div>
+
+          <div class="s2-cash">$
+            <div class="s2-lock" style="left:auto;right:-22px;top:50%;transform:translateY(-50%);">⚿</div>
+          </div>
+
+          <div class="s2-building">
+            <div class="s2-floor"></div><div class="s2-floor"></div><div class="s2-floor"></div><div class="s2-floor"></div>
+            <div class="s2-floor"></div><div class="s2-floor"></div><div class="s2-floor"></div><div class="s2-floor"></div>
+          </div>
+          <div class="s2-base"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 3 — HOW IT WORKS · animated flow (dark)
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide dark s4" data-idx="3" data-steps="2" data-step="0">
+      <div class="glow purple-dark p4"></div>
+      <div class="glow orange-dark o4"></div>
+
+      <div class="s-head" data-brand data-counter="03 / 10 · How it works" data-dark></div>
+
+      <div class="s4-heading-wrap">
+        <div class="s4-heading-v1">
+          <div class="s-eyebrow" style="color:var(--orange-400);">O ciclo completo</div>
+          <h2 class="s4-title">Um protocolo, <span class="o">um ciclo fechado.</span></h2>
+          <p class="s4-sub">USDC entra, prédio sobe, yield sai — cada etapa on-chain.</p>
+        </div>
+        <div class="s4-heading-v2">
+          <div class="s-eyebrow" style="color:var(--orange-400);">Agora multiplique por N</div>
+          <h2 class="s4-title">Cada projeto, <span class="o">um yield.</span></h2>
+          <p class="s4-sub">O mesmo ciclo roda em paralelo para cada ativo tokenizado — o spread de 8–10% se acumula no protocolo.</p>
+        </div>
+      </div>
+
+      <div class="s4-stage">
+
+        <!-- ─────── VIEW 1 — single project closed loop ─────── -->
+        <div class="s4-view s4-view-1 active">
+          <svg class="s4-svg" viewBox="0 25 1700 695" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="g-orange" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="6" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="g-green" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="g-purple" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <linearGradient id="grad-vault" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#4C1D95"/>
+              </linearGradient>
+              <linearGradient id="grad-vault-yield" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#7C2D12"/>
+              </linearGradient>
+              <linearGradient id="grad-build" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#C2410C"/>
+              </linearGradient>
+              <linearGradient id="grad-buyer" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/>
+              </linearGradient>
+            </defs>
+
+            <!-- PATHS -->
+            <path id="pA" d="M 340,348 C 462,348 462,282 612,282" fill="none" stroke="rgba(249,115,22,.65)" stroke-width="4" stroke-dasharray="8 6"/>
+            <path id="pB" d="M 916,282 C 1100,282 1100,348 1290,348" fill="none" stroke="rgba(249,115,22,.65)" stroke-width="4" stroke-dasharray="8 6"/>
+            <path id="pC" d="M 1480,140 C 1480,215 1430,262 1390,280" fill="none" stroke="rgba(52,211,153,.70)" stroke-width="4" stroke-dasharray="8 6"/>
+            <path id="pD" d="M 1290,412 C 1110,412 1110,512 916,512" fill="none" stroke="rgba(249,115,22,.65)" stroke-width="4" stroke-dasharray="8 6"/>
+            <path id="pE" d="M 612,512 C 540,488 412,396 340,372" fill="none" stroke="rgba(249,115,22,.65)" stroke-width="4" stroke-dasharray="8 6"/>
+            <!-- pF rendered before Protocol Fee box so line stays behind -->
+            <path id="pF" d="M 770,572 L 770,618" fill="none" stroke="rgba(167,139,250,.70)" stroke-width="4" stroke-dasharray="8 6"/>
+            <polygon points="770,620 765,612 775,612" fill="rgba(167,139,250,.95)"/>
+
+            <text x="416" y="288" fill="rgba(249,115,22,.95)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">USDC IN</text>
+            <text x="1080" y="252" fill="rgba(249,115,22,.95)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">$ OFF-RAMP</text>
+            <text x="1492" y="200" fill="rgba(52,211,153,1)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">SALES</text>
+            <text x="1080" y="535" fill="rgba(249,115,22,.95)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">PERIODIC · USDC RETURN</text>
+            <text x="372" y="448" fill="rgba(249,115,22,.95)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">YIELD · 16–22% APY</text>
+            <text x="788" y="600" fill="rgba(167,139,250,1)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2">SPREAD · 8–10%</text>
+
+            <g transform="translate(40,30)">
+              <rect width="430" height="170" rx="16" fill="rgba(255,255,255,.04)" stroke="rgba(167,139,250,.32)" stroke-width="1.5"/>
+              <text x="22" y="34" fill="rgba(167,139,250,.85)" font-family="Space Mono" font-weight="700" font-size="13" letter-spacing="3">PROJECT ANNUAL IRR</text>
+              <text x="22" y="92" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="56" letter-spacing="-2">24–32%</text>
+              <text x="22" y="124" fill="rgba(255,255,255,.85)" font-family="Space Grotesk" font-size="17" font-weight="500"><tspan fill="#FB923C" font-weight="700">16–22%</tspan> distributed to holders</text>
+              <text x="22" y="152" fill="rgba(255,255,255,.85)" font-family="Space Grotesk" font-size="17" font-weight="500"><tspan fill="#A78BFA" font-weight="700">8–10%</tspan> STRUCTA protocol spread</text>
+            </g>
+
+            <g transform="translate(80,300)">
+              <rect width="260" height="120" rx="18" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+              <circle cx="45" cy="60" r="22" fill="none" stroke="#A78BFA" stroke-width="2.2"/>
+              <ellipse cx="45" cy="60" rx="22" ry="8" fill="none" stroke="#A78BFA" stroke-width="1.5" opacity=".7"/>
+              <ellipse cx="45" cy="60" rx="8" ry="22" fill="none" stroke="#A78BFA" stroke-width="1.5" opacity=".7"/>
+              <line x1="23" y1="60" x2="67" y2="60" stroke="#A78BFA" stroke-width="1.5" opacity=".7"/>
+              <text x="86" y="50" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="20">Investor</text>
+              <text x="86" y="74" fill="rgba(255,255,255,.55)" font-family="Space Mono" font-weight="700" font-size="11" letter-spacing="2">GLOBAL · USDC</text>
+              <text x="86" y="96" fill="rgba(255,255,255,.4)" font-family="Inter" font-size="12">Wallet Connect</text>
+            </g>
+
+            <g transform="translate(612,222)">
+              <rect width="304" height="120" rx="16" fill="url(#grad-vault)" stroke="rgba(167,139,250,.6)" stroke-width="2"/>
+              <rect width="304" height="120" rx="16" fill="rgba(255,255,255,.06)"/>
+              <text x="152" y="22" fill="rgba(255,255,255,.55)" text-anchor="middle" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2.5">STRUCTA · ON-CHAIN</text>
+              <text x="20" y="60" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="26">Main</text>
+              <text x="20" y="78" fill="rgba(255,255,255,.55)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">VAULT</text>
+              <rect x="200" y="32" width="88" height="72" rx="7" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.15)"/>
+              <rect x="210" y="70" width="68" height="5" rx="3" fill="#FB923C" opacity=".30"/>
+              <rect x="210" y="79" width="52" height="5" rx="3" fill="#FB923C" opacity=".52"/>
+              <rect x="210" y="88" width="36" height="5" rx="3" fill="#FB923C" opacity=".74"/>
+              <rect x="210" y="97" width="20" height="5" rx="3" fill="#FB923C" opacity=".92"/>
+              <text x="20" y="108" fill="rgba(249,115,22,.60)" font-family="Space Mono" font-size="9" letter-spacing="1">USDC → CONSTRUCTION</text>
+            </g>
+
+            <g transform="translate(612,452)">
+              <rect width="304" height="120" rx="16" fill="url(#grad-vault-yield)" stroke="rgba(249,115,22,.55)" stroke-width="2"/>
+              <rect width="304" height="120" rx="16" fill="rgba(255,255,255,.06)"/>
+              <text x="152" y="22" fill="rgba(255,255,255,.55)" text-anchor="middle" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2.5">STRUCTA · ON-CHAIN</text>
+              <text x="20" y="60" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="26">Yield</text>
+              <text x="20" y="78" fill="rgba(255,255,255,.55)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">VAULT</text>
+              <circle cx="244" cy="74" r="32" fill="none" stroke="#FB923C" stroke-width="2"/>
+              <circle cx="244" cy="74" r="32" fill="rgba(255,255,255,.04)">
+                <animate attributeName="r" values="32;40;32" dur="2.4s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="1;.3;1" dur="2.4s" repeatCount="indefinite"/>
+              </circle>
+              <text x="244" y="83" text-anchor="middle" fill="#FB923C" font-family="Space Grotesk" font-weight="700" font-size="28">$</text>
+              <text x="20" y="108" fill="rgba(52,211,153,.65)" font-family="Space Mono" font-size="9" letter-spacing="1">SALES → YIELD → INVESTOR</text>
+            </g>
+
+            <g transform="translate(1290,280)">
+              <rect width="270" height="160" rx="18" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+              <rect x="20" y="28" width="42" height="112" fill="url(#grad-build)" rx="3"/>
+              <rect x="26" y="36" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="36" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="36" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <rect x="26" y="50" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="50" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="50" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <rect x="26" y="64" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="64" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="64" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <rect x="26" y="78" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="78" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="78" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <rect x="26" y="92" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="92" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="92" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <rect x="26" y="106" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="38" y="106" width="6" height="6" fill="rgba(0,0,0,.35)"/><rect x="50" y="106" width="6" height="6" fill="rgba(0,0,0,.35)"/>
+              <text x="80" y="58" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="20">Developer</text>
+              <text x="80" y="82" fill="rgba(255,255,255,.55)" font-family="Space Mono" font-weight="700" font-size="11" letter-spacing="2">SPE · BR</text>
+              <text x="80" y="104" fill="rgba(255,255,255,.4)" font-family="Inter" font-size="12">Segregated Assets</text>
+              <line x1="76" y1="118" x2="258" y2="118" stroke="rgba(255,255,255,.12)" stroke-width="1" stroke-dasharray="4 4"/>
+              <text x="80" y="138" fill="rgba(249,115,22,.55)" font-family="Space Mono" font-size="10" letter-spacing="1">USDC ↑   REVENUE ↓</text>
+            </g>
+
+            <g transform="translate(1370,40)">
+              <rect width="220" height="100" rx="16" fill="rgba(52,211,153,.10)" stroke="rgba(52,211,153,.45)" stroke-width="1.5"/>
+              <circle cx="36" cy="50" r="16" fill="rgba(52,211,153,.35)"/>
+              <circle cx="56" cy="50" r="16" fill="rgba(52,211,153,.55)"/>
+              <circle cx="76" cy="50" r="16" fill="rgba(52,211,153,.75)"/>
+              <text x="100" y="40" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="18">Buyers</text>
+              <text x="100" y="62" fill="rgba(255,255,255,.55)" font-family="Space Mono" font-weight="700" font-size="11" letter-spacing="2">UNIT SALES</text>
+            </g>
+
+            <g transform="translate(680,620)">
+              <rect width="180" height="80" rx="16" fill="rgba(167,139,250,.14)" stroke="rgba(167,139,250,.55)" stroke-width="1.5"/>
+              <circle cx="32" cy="40" r="18" fill="#A78BFA"/>
+              <text x="32" y="46" text-anchor="middle" fill="#1A0F4A" font-family="Space Grotesk" font-weight="700" font-size="18">$</text>
+              <text x="62" y="36" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="18">STRUCTA</text>
+              <text x="62" y="58" fill="rgba(167,139,250,.95)" font-family="Space Mono" font-weight="700" font-size="11" letter-spacing="2">PROTOCOL FEE</text>
+            </g>
+
+            <!-- particles -->
+            <circle r="13" fill="#F97316" filter="url(#g-orange)"><animateMotion dur="3s" repeatCount="indefinite" begin="0s"><mpath xlink:href="#pA"/></animateMotion></circle>
+            <circle r="13" fill="#F97316" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1s"/><animateMotion dur="3s" repeatCount="indefinite" begin="1s"><mpath xlink:href="#pA"/></animateMotion></circle>
+            <circle r="13" fill="#F97316" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="2s"/><animateMotion dur="3s" repeatCount="indefinite" begin="2s"><mpath xlink:href="#pA"/></animateMotion></circle>
+            <circle r="13" fill="#F97316" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".7s"/><animateMotion dur="3s" repeatCount="indefinite" begin=".7s"><mpath xlink:href="#pB"/></animateMotion></circle>
+            <circle r="13" fill="#F97316" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.7s"/><animateMotion dur="3s" repeatCount="indefinite" begin="1.7s"><mpath xlink:href="#pB"/></animateMotion></circle>
+            <circle r="12" fill="#34D399" filter="url(#g-green)"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath xlink:href="#pC"/></animateMotion></circle>
+            <circle r="12" fill="#34D399" filter="url(#g-green)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".8s"/><animateMotion dur="2.4s" repeatCount="indefinite" begin=".8s"><mpath xlink:href="#pC"/></animateMotion></circle>
+            <circle r="12" fill="#34D399" filter="url(#g-green)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.6s"/><animateMotion dur="2.4s" repeatCount="indefinite" begin="1.6s"><mpath xlink:href="#pC"/></animateMotion></circle>
+            <circle r="13" fill="#FB923C" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".4s"/><animateMotion dur="3.2s" repeatCount="indefinite" begin=".4s"><mpath xlink:href="#pD"/></animateMotion></circle>
+            <circle r="13" fill="#FB923C" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.5s"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="1.5s"><mpath xlink:href="#pD"/></animateMotion></circle>
+            <circle r="13" fill="#FB923C" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.6s"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="2.6s"><mpath xlink:href="#pD"/></animateMotion></circle>
+            <circle r="13" fill="#FB923C" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".4s"/><animateMotion dur="3.2s" repeatCount="indefinite" begin=".4s"><mpath xlink:href="#pE"/></animateMotion></circle>
+            <circle r="13" fill="#FB923C" filter="url(#g-orange)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.5s"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="1.5s"><mpath xlink:href="#pE"/></animateMotion></circle>
+            <!-- pF ball behind Protocol Fee box — single flowing dot -->
+            <circle r="12" fill="#A78BFA" filter="url(#g-purple)"><animateMotion dur="1.8s" repeatCount="indefinite" begin="0s"><mpath xlink:href="#pF"/></animateMotion></circle>
+
+            <!-- STRUCTA Protocol Fee box — rendered last so it sits on top of pF balls and line -->
+            <g transform="translate(680,620)">
+              <rect width="180" height="80" rx="16" fill="#0D0726" stroke="rgba(167,139,250,.55)" stroke-width="1.5"/>
+              <circle cx="32" cy="40" r="18" fill="#A78BFA"/>
+              <text x="32" y="46" text-anchor="middle" fill="#1A0F4A" font-family="Space Grotesk" font-weight="700" font-size="18">$</text>
+              <text x="62" y="36" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="18">STRUCTA</text>
+              <text x="62" y="58" fill="rgba(167,139,250,.95)" font-family="Space Mono" font-weight="700" font-size="11" letter-spacing="2">PROTOCOL FEE</text>
+            </g>
+          </svg>
+
+          <div class="s4-legend">
+            <div class="lg"><span class="sw usdc"></span>USDC Flow</div>
+            <div class="lg"><span class="sw fiat"></span>Fiat sales (BRL)</div>
+            <div class="lg"><span class="sw profit"></span>Protocol spread</div>
+            <div class="lg" style="color:rgba(255,255,255,.5);">·  PDAs · SAFE-by-default · Token-2022</div>
+          </div>
+        </div>
+
+        <!-- ─────── VIEW 2 — many projects → STRUCTA fee ─────── -->
+        <div class="s4-view s4-view-2">
+          <svg class="s4-svg" viewBox="0 0 1700 720" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="g-purple-v2" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="g-orange-v2" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="g-green-v2" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <linearGradient id="grad-build-v2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#9A3412"/>
+              </linearGradient>
+              <linearGradient id="grad-structa-v2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#3B0764"/>
+              </linearGradient>
+
+              <symbol id="proj-card" overflow="visible">
+                <rect width="220" height="100" rx="14" fill="#0D0726"/>
+                <rect width="220" height="100" rx="14" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+                <circle cx="178" cy="20" r="3" fill="#34D399"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>
+                <text x="187" y="23" fill="rgba(52,211,153,.85)" font-family="Space Mono" font-weight="700" font-size="8" letter-spacing="1.5">LIVE</text>
+                <circle cx="22" cy="56" r="8" fill="rgba(167,139,250,.18)" stroke="#A78BFA" stroke-width="1.5"/>
+                <circle cx="22" cy="56" r="2.5" fill="#A78BFA"/>
+                <line x1="32" y1="56" x2="56" y2="56" stroke="rgba(249,115,22,.45)" stroke-width="1.2" stroke-dasharray="2 2"/>
+                <polygon points="58,56 53.5,53.5 53.5,58.5" fill="rgba(249,115,22,.7)"/>
+                <rect x="62" y="44" width="24" height="24" rx="3" fill="url(#grad-structa-v2)" stroke="rgba(167,139,250,.65)" stroke-width="1"/>
+                <text x="74" y="60" text-anchor="middle" fill="#fff" font-family="Space Mono" font-weight="700" font-size="10">V</text>
+                <line x1="86" y1="56" x2="108" y2="56" stroke="rgba(249,115,22,.45)" stroke-width="1.2" stroke-dasharray="2 2"/>
+                <polygon points="110,56 105.5,53.5 105.5,58.5" fill="rgba(249,115,22,.7)"/>
+                <rect x="113" y="40" width="20" height="32" rx="2" fill="url(#grad-build-v2)"/>
+                <rect x="116" y="44" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="121" y="44" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="126" y="44" width="3" height="3" fill="rgba(0,0,0,.45)"/>
+                <rect x="116" y="50" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="121" y="50" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="126" y="50" width="3" height="3" fill="rgba(0,0,0,.45)"/>
+                <rect x="116" y="56" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="121" y="56" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="126" y="56" width="3" height="3" fill="rgba(0,0,0,.45)"/>
+                <rect x="116" y="62" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="121" y="62" width="3" height="3" fill="rgba(0,0,0,.45)"/><rect x="126" y="62" width="3" height="3" fill="rgba(0,0,0,.45)"/>
+                <line x1="133" y1="56" x2="155" y2="56" stroke="rgba(52,211,153,.55)" stroke-width="1.2" stroke-dasharray="2 2"/>
+                <polygon points="157,56 152.5,53.5 152.5,58.5" fill="rgba(52,211,153,.75)"/>
+                <circle cx="160" cy="56" r="5" fill="rgba(52,211,153,.45)"/>
+                <circle cx="170" cy="56" r="5" fill="rgba(52,211,153,.65)"/>
+                <circle cx="180" cy="56" r="5" fill="rgba(52,211,153,.9)"/>
+                <circle r="2.4" fill="#FB923C"><animate attributeName="cx" values="32;56" dur="1.8s" repeatCount="indefinite"/><animate attributeName="cy" values="56;56" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="1.8s" repeatCount="indefinite"/></circle>
+                <circle r="2.4" fill="#FB923C"><animate attributeName="cx" values="86;108" dur="1.8s" begin=".5s" repeatCount="indefinite"/><animate attributeName="cy" values="56;56" dur="1.8s" begin=".5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="1.8s" begin=".5s" repeatCount="indefinite"/></circle>
+                <circle r="2.4" fill="#34D399"><animate attributeName="cx" values="175;133" dur="1.8s" begin="1s" repeatCount="indefinite"/><animate attributeName="cy" values="56;56" dur="1.8s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="1.8s" begin="1s" repeatCount="indefinite"/></circle>
+                <path d="M 175,72 C 130,90 60,90 28,72" fill="none" stroke="rgba(167,139,250,.20)" stroke-width="1" stroke-dasharray="2 3"/>
+                <text x="14" y="92" fill="rgba(52,211,153,.95)" font-family="Space Mono" font-weight="700" font-size="9.5" letter-spacing="1.2">↳ SPREAD 8–10% → STRUCTA</text>
+              </symbol>
+            </defs>
+
+            <!-- bus stubs + bus -->
+            <line x1="150" y1="220" x2="150" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="388" y1="220" x2="388" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="626" y1="220" x2="626" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="864" y1="220" x2="864" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="150" y1="250" x2="150" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="388" y1="250" x2="388" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="626" y1="250" x2="626" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="864" y1="250" x2="864" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="150" y1="235" x2="1080" y2="235" stroke="rgba(52,211,153,.70)" stroke-width="3.5" stroke-dasharray="6 5"/>
+            <circle cx="150" cy="235" r="3" fill="rgba(52,211,153,.6)"/><circle cx="388" cy="235" r="3" fill="rgba(52,211,153,.6)"/><circle cx="626" cy="235" r="3" fill="rgba(52,211,153,.6)"/><circle cx="864" cy="235" r="3" fill="rgba(52,211,153,.6)"/>
+            <polygon points="1080,235 1072,231 1072,239" fill="rgba(52,211,153,.85)"/>
+
+            <path id="L1" d="M 150,220 L 150,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L2" d="M 388,220 L 388,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L3" d="M 626,220 L 626,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L4" d="M 864,220 L 864,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L5" d="M 150,250 L 150,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L6" d="M 388,250 L 388,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L7" d="M 626,250 L 626,235 L 1080,235" fill="none" stroke="none"/>
+            <path id="L8" d="M 864,250 L 864,235 L 1080,235" fill="none" stroke="none"/>
+
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0s"><mpath xlink:href="#L1"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".35s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin=".35s"><mpath xlink:href="#L2"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin=".7s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin=".7s"><mpath xlink:href="#L3"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.05s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.05s"><mpath xlink:href="#L4"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.4s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.4s"><mpath xlink:href="#L5"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.75s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.75s"><mpath xlink:href="#L6"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.1s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin="2.1s"><mpath xlink:href="#L7"/></animateMotion></circle>
+            <circle r="10" fill="#34D399" filter="url(#g-green-v2)" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.45s"/><animateMotion dur="2.8s" repeatCount="indefinite" begin="2.45s"><mpath xlink:href="#L8"/></animateMotion></circle>
+
+            <text x="40" y="92" fill="rgba(167,139,250,.95)" font-family="Space Mono" font-weight="700" font-size="17" letter-spacing="3">EACH TOKENIZED PROPERTY</text>
+            <text x="40" y="112" fill="rgba(255,255,255,.60)" font-family="Inter" font-size="15">Each of N projects runs the same closed loop · same 8–10% spread → STRUCTA</text>
+
+            <g transform="translate(40,120)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #1</text></g>
+            <g transform="translate(278,120)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #2</text></g>
+            <g transform="translate(516,120)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #3</text></g>
+            <g transform="translate(754,120)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #4</text></g>
+            <g transform="translate(40,250)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #5</text></g>
+            <g transform="translate(278,250)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #6</text></g>
+            <g transform="translate(516,250)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #7</text></g>
+            <g transform="translate(754,250)"><use xlink:href="#proj-card"/><text x="14" y="22" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="13">Project #8</text></g>
+
+            <g transform="translate(40,380)">
+              <rect width="960" height="78" rx="12" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+              <text x="30" y="22" fill="rgba(255,255,255,.40)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">TOTAL PIPELINE</text>
+              <text x="30" y="50" fill="#fff" font-family="Space Grotesk" font-weight="700" font-size="26">223</text>
+              <text x="30" y="68" fill="rgba(255,255,255,.45)" font-family="Space Grotesk" font-size="13">units in pipeline</text>
+              <line x1="230" y1="12" x2="230" y2="66" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+              <text x="248" y="22" fill="rgba(52,211,153,.60)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">ACTIVE</text>
+              <text x="248" y="50" fill="#34D399" font-family="Space Grotesk" font-weight="700" font-size="26">8</text>
+              <text x="248" y="68" fill="rgba(255,255,255,.45)" font-family="Space Grotesk" font-size="13">live projects</text>
+              <line x1="440" y1="12" x2="440" y2="66" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+              <text x="458" y="22" fill="rgba(167,139,250,.60)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">PROTOCOL SPREAD</text>
+              <text x="458" y="50" fill="#A78BFA" font-family="Space Grotesk" font-weight="700" font-size="26">8–10%</text>
+              <text x="458" y="68" fill="rgba(255,255,255,.45)" font-family="Space Grotesk" font-size="13">per project</text>
+              <line x1="700" y1="12" x2="700" y2="66" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+              <text x="718" y="22" fill="rgba(249,115,22,.60)" font-family="Space Mono" font-weight="700" font-size="9" letter-spacing="2">SCALE</text>
+              <text x="718" y="50" fill="#FB923C" font-family="Space Grotesk" font-weight="700" font-size="26">8–10% × N</text>
+              <text x="718" y="68" fill="rgba(255,255,255,.45)" font-family="Space Grotesk" font-size="13">compounding</text>
+            </g>
+
+            <g transform="translate(1080,180)">
+              <ellipse cx="240" cy="170" rx="260" ry="190" fill="rgba(167,139,250,.10)" filter="url(#g-purple-v2)"/>
+              <rect width="480" height="320" rx="24" fill="url(#grad-structa-v2)" stroke="rgba(167,139,250,.7)" stroke-width="2"/>
+              <rect width="480" height="320" rx="24" fill="rgba(255,255,255,.04)"/>
+              <text x="240" y="50" text-anchor="middle" fill="rgba(255,255,255,.75)" font-family="Space Mono" font-weight="700" font-size="17" letter-spacing="3">STRUCTA · PROTOCOL FEE</text>
+
+              <!-- pulsing halo behind logo -->
+              <circle cx="240" cy="170" r="78" fill="none" stroke="rgba(249,115,22,.55)" stroke-width="2">
+                <animate attributeName="r" values="78;96;78" dur="2.4s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values=".9;.25;.9" dur="2.4s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="240" cy="170" r="60" fill="rgba(167,139,250,.18)" stroke="rgba(167,139,250,.45)" stroke-width="1.2"/>
+
+              <!-- STRUCTA hex logo centered at (240,170), scaled 0.50 from a 292x215 viewBox -->
+              <g transform="translate(167,116) scale(0.50)">
+                <line x1="146" y1="105" x2="146" y2="10"  stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <line x1="146" y1="105" x2="228" y2="58"  stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <line x1="146" y1="105" x2="228" y2="152" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <line x1="146" y1="105" x2="146" y2="200" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <line x1="146" y1="105" x2="64"  y2="152" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <line x1="146" y1="105" x2="64"  y2="58"  stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                <polygon points="146,10 228,58 228,152 146,200 64,152 64,58" fill="none" stroke="#FB923C" stroke-width="4" stroke-linejoin="round"/>
+                <polygon points="177,52 207,70 207,105 177,88"   fill="#A78BFA"/>
+                <polygon points="237,52 237,88 207,105 207,70"   fill="#7C3AED"/>
+                <polygon points="207,35 237,52 207,70 177,52"    fill="#C4B5FD"/>
+                <polygon points="116,87 146,105 146,140 116,123" fill="#A78BFA"/>
+                <polygon points="176,87 176,123 146,140 146,105" fill="#7C3AED"/>
+                <polygon points="146,70 176,87 146,105 116,87"   fill="#C4B5FD"/>
+                <polygon points="55,122 85,140 85,175 55,158"    fill="#A78BFA"/>
+                <polygon points="115,122 115,158 85,175 85,140"  fill="#7C3AED"/>
+                <polygon points="85,105 115,122 85,140 55,122"   fill="#C4B5FD"/>
+              </g>
+
+              <line x1="60" y1="248" x2="420" y2="248" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+              <text x="240" y="278" text-anchor="middle" fill="rgba(167,139,250,.95)" font-family="Space Mono" font-weight="700" font-size="19" letter-spacing="2.5">8–10% × N PROJECTS</text>
+              <text x="240" y="302" text-anchor="middle" fill="rgba(255,255,255,.7)" font-family="Inter" font-size="15">protocol revenue compounds with portfolio growth</text>
+            </g>
+          </svg>
+
+          <div class="s4-legend">
+            <div class="lg"><span class="sw fiat"></span>Spread flowing to STRUCTA</div>
+            <div class="lg" style="color:rgba(255,255,255,.55);">·  8 active projects · same loop · same 8–10% spread · compounding</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 4 — YIELD
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s5" data-idx="4">
+      <div class="s-head" data-brand data-counter="04 / 10 · Rendimento"></div>
+
+      <div class="s5-grid">
+        <div class="s5-left">
+          <div class="s-eyebrow">Rendimento do mundo real · por projeto</div>
+          <h2 class="s5-title">Rendimento que <span class="o">vem do concreto.</span></h2>
+
+          <div class="s5-equation">
+            <div class="row">
+              <span class="op" style="opacity:0;">·</span>
+              <span class="lbl">APY do investidor</span>
+              <span class="val orange">16–22%</span>
+            </div>
+            <div class="row">
+              <span class="op">+</span>
+              <span class="lbl">Spread do protocolo STRUCTA</span>
+              <span class="val purple">8–10%</span>
+            </div>
+            <hr/>
+            <div class="row total">
+              <span class="op">=</span>
+              <span class="lbl">TIR anual do projeto</span>
+              <span class="val">24–32%</span>
+            </div>
+          </div>
+
+          <div class="s5-pull">
+            Lastreado pelo <b>custo real do capital no Brasil</b> — não por emissão de tokens ou recompensas inflacionárias.
+          </div>
+        </div>
+
+        <div class="s5-right">
+          <div class="glow"></div>
+          <div>
+            <div style="font-family:var(--font-m);letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:700;font-size:clamp(11px, .95vw, 16px);">TIR anual do projeto</div>
+            <div class="s5-big">24–32<sup>%</sup><span class="range">por ativo imobiliário · pago em USDC</span></div>
+          </div>
+
+          <div class="s5-stack">
+            <div class="s5-stack-eyebrow">Como o rendimento se divide</div>
+            <div class="s5-stack-bar">
+              <div class="s5-stack-seg holders" style="flex:19;">
+                <span class="lbl">Holders</span>
+                <span class="val">16–22%</span>
+              </div>
+              <div class="s5-stack-seg structa" style="flex:9;">
+                <span class="lbl">STRUCTA</span>
+                <span class="val">8–10%</span>
+              </div>
+            </div>
+            <div class="s5-stack-legend">
+              <div class="lg"><span class="sw o"></span>Distribuído aos holders dos tokens</div>
+              <div class="lg"><span class="sw p"></span>Spread do protocolo</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="s5-bench-head">APY do investidor vs. benchmarks</div>
+            <div class="s5-bars" style="margin-top:1.4vh;">
+              <div class="s5-bar">
+                <div class="lbl">APY STRUCTA</div>
+                <div class="track"><div class="fill" style="width:100%;"></div></div>
+                <div class="val">16–22%</div>
+              </div>
+              <div class="s5-bar dim">
+                <div class="lbl">Selic</div>
+                <div class="track"><div class="fill" style="width:45%;"></div></div>
+                <div class="val">~10%</div>
+              </div>
+              <div class="s5-bar dim">
+                <div class="lbl">Média RWA cripto</div>
+                <div class="track"><div class="fill" style="width:27%;"></div></div>
+                <div class="val">3–8%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 5 — TRACTION / WHY US
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s6" data-idx="5">
+      <div class="s-head" data-brand data-counter="05 / 10 · Tração"></div>
+
+      <div class="s6-grid">
+        <div class="s6-left">
+          <div class="s-eyebrow">Por que nós</div>
+          <h2 class="s6-title">O problema nasceu na incorporadora.<br/><span class="o">A solução, na Solana.</span></h2>
+          <p class="s6-sub">A SETTA entrega nossos primeiros listings. Uma rede de incorporadoras aprovadas já está alinhada para onboarding em seguida.</p>
+        </div>
+
+        <div class="s6-right">
+          <div class="s6-partner">
+            <div class="s6-partner-tag">Co-fundador</div>
+            <div class="s6-logo s6-logo-person">
+              <div class="s6-person-circle" style="background-image:url('integrantes_imagem/lucas.jpeg')">
+                <img src="integrantes_imagem/lucas.jpeg" alt="Lucas de Almeida Barreto"/>
+              </div>
+            </div>
+            <div class="s6-info">
+              <div class="role">Incorporador · Real Estate</div>
+              <div class="name">Lucas de Almeida Barreto</div>
+              <div class="desc">Obras com financiamento Caixa · Projeto "Maré Alta" 85 unidades · Porto de Galinhas · Incorporadora piloto: <b>Setta Incorporadora</b></div>
+            </div>
+            <div class="s6-years">
+              <div class="num">7</div>
+              <div class="lbl">ANOS<br/>CONSTRUINDO</div>
+            </div>
+          </div>
+
+          <div class="s6-creds">
+            <div class="s6-tile"><div class="num">12<small>+</small></div><div class="lbl">OBRAS<br/>CAIXA</div></div>
+            <div class="s6-tile"><div class="num">85</div><div class="lbl">UNIDADES<br/>NO PILOTO</div></div>
+            <div class="s6-tile"><div class="num">223</div><div class="lbl">PIPELINE<br/>2026</div></div>
+            <div class="s6-tile"><div class="num">20<small>+</small></div><div class="lbl">CASAS<br/>ENTREGUES</div></div>
+          </div>
+
+          <div class="s6-setta-row">
+            <span class="s6-setta-lbl">Incorporadora piloto</span>
+            <div class="s6-setta-sep"></div>
+            <img src="SETTA_logo.png" alt="Setta Incorporadora"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline';"/>
+            <span class="s6-setta-wordmark" style="display:none;">SETTA</span>
+            <div class="s6-setta-certs">
+              <span class="s6-setta-cert">ISO 9001</span>
+              <span class="s6-setta-cert">PBQP-H Lvl A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 6 — PILOT PROJECT
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s-pilot" data-idx="6">
+      <div class="s-head" data-brand data-counter="06 / 10 · Projeto Piloto"></div>
+
+      <div class="s-eyebrow">Projeto Piloto</div>
+      <h2 class="s-pilot-title">Obra real. <span class="o">Rendimento real.</span></h2>
+      <p class="s-pilot-sub">Empreendimento residencial beira-mar carro-chefe da SETTA — primeiro listing da STRUCTA. <b>Obra em andamento, tokens entram ao vivo no Q4 / 2026.</b></p>
+
+      <div class="s-pilot-grid">
+        <div class="s-pilot-photos">
+          <div class="s-pilot-hero">
+            <span class="badge"><span class="pulse"></span>Tokenização ao vivo · Q4 2026</span>
+            <img src="primeiro_empreendimento_imagens/frente.jpeg" alt="Empreendimento piloto — fachada beira-mar"/>
+            <span class="footer-tag">Render arquitetônico · Setta</span>
+          </div>
+          <div class="s-pilot-thumbs">
+            <div class="s-pilot-thumb"><img src="primeiro_empreendimento_imagens/lado.jpeg" alt="Empreendimento piloto — vista lateral"/></div>
+            <div class="s-pilot-thumb"><img src="primeiro_empreendimento_imagens/outro-lado.jpeg" alt="Empreendimento piloto — vista do mar"/></div>
+            <div class="s-pilot-thumb"><img src="primeiro_empreendimento_imagens/outro-canto.jpeg" alt="Empreendimento piloto — vista da praia"/></div>
+          </div>
+        </div>
+
+        <div class="s-pilot-right">
+          <div class="s-pilot-partner">
+            <div class="logo">
+              <img src="SETTA_logo.png" alt="SETTA"
+                   onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\'font-family:Space Grotesk;font-size:24px;font-weight:700;color:#1A1A1A;letter-spacing:.06em;\'>SETTA</div>';" />
+            </div>
+            <div class="meta">
+              <div class="role">Incorporadora Âncora · 19 anos</div>
+              <div class="name">SETTA</div>
+              <div class="desc">Primeira incorporadora a tokenizar um projeto via STRUCTA. <b>Compliance bancário + ISO 9001 + PBQP-H A.</b></div>
+            </div>
+          </div>
+
+          <div class="s-pilot-specs">
+            <div class="s-pilot-spec">
+              <div class="lbl">Status</div>
+              <div class="bot">
+                <div class="val">Pré-Construção</div>
+                <div class="sub">Listagem mainnet <b>Q4 / 2026</b></div>
+              </div>
+            </div>
+            <div class="s-pilot-spec">
+              <div class="lbl">TIR do Projeto</div>
+              <div class="bot">
+                <div class="val"><span class="p">24–32%</span></div>
+                <div class="sub">Receita anual do projeto (alvo)</div>
+              </div>
+            </div>
+            <div class="s-pilot-spec">
+              <div class="lbl">APY do Investidor</div>
+              <div class="bot">
+                <div class="val"><span class="g">16–22%</span></div>
+                <div class="sub">USDC, pago trimestralmente aos holders</div>
+              </div>
+            </div>
+            <div class="s-pilot-spec">
+              <div class="lbl">Estrutura</div>
+              <div class="bot">
+                <div class="val">SPE + SCP</div>
+                <div class="sub"><b>Patrimônio Segregado</b> · auditável on-chain</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-pilot-callout">
+            <div class="icon">$</div>
+            <div class="text">A própria STRUCTA <b>detém tokens deste empreendimento</b> — skin in the game do protocolo no primeiro deal.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 7 — ROADMAP
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s7" data-idx="7">
+      <div class="s-head" data-brand data-counter="07 / 10 · Roadmap"></div>
+
+      <div class="s-eyebrow">Caminho para escalar</div>
+      <h2 class="s7-title">5 trimestres até <span class="o">LatAm.</span></h2>
+      <p class="s7-sub">Entregar enxuto, validar a distribuição do rendimento e adicionar regulação conforme o AUM cresce.</p>
+
+      <div class="s7-track">
+        <div class="s7-step"><div class="s7-block"><div class="ver">Alpha</div><div class="kw">Empreendimento piloto<br/>+ primeira captação</div></div><div class="q">Q2 / 2026</div></div>
+        <div class="s7-step"><div class="s7-block"><div class="ver">Beta</div><div class="kw">Validação Operacional<br/>+ Auditoria de Contratos</div></div><div class="q">Q3 / 2026</div></div>
+        <div class="s7-step"><div class="s7-block"><div class="ver">V1</div><div class="kw">Deploy Mainnet<br/>+ Primeiro Listing</div></div><div class="q">Q4 / 2026</div></div>
+        <div class="s7-step"><div class="s7-block"><div class="ver">V2</div><div class="kw">Mercado<br/>Secundário</div></div><div class="q">Q1 / 2027</div></div>
+        <div class="s7-step"><div class="s7-block"><div class="ver">V3</div><div class="kw">Expansão Incorporadoras<br/>LatAm</div></div><div class="q">Q2 / 2027</div></div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 8 — USE OF FUNDS
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s-fund" data-idx="8">
+      <div class="s-head" data-brand data-counter="08 / 10 · Uso dos Recursos"></div>
+
+      <div class="s-eyebrow">Plano de capital</div>
+      <h2 class="s-fund-title"><span class="o">US$ 250K</span> para entregar o Alpha.</h2>
+
+      <div class="s-fund-grid">
+        <div class="s-fund-chart-wrap">
+          <svg class="s-fund-chart" viewBox="0 0 460 460" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="fund-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity=".10"/>
+              </filter>
+              <radialGradient id="fund-bg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(124,58,237,.08)"/>
+                <stop offset="100%" stop-color="rgba(124,58,237,0)"/>
+              </radialGradient>
+            </defs>
+            <circle cx="230" cy="230" r="200" fill="url(#fund-bg)"/>
+            <path class="s-fund-seg" d="M 230,50 A 180 180 0 0 1 335.80,375.62 L 294.66,318.99 A 110 110 0 0 0 230,120 Z" fill="#F97316" stroke="#fff" stroke-width="3" filter="url(#fund-shadow)"/>
+            <path class="s-fund-seg" d="M 335.80,375.62 A 180 180 0 0 1 124.20,375.62 L 165.34,318.99 A 110 110 0 0 0 294.66,318.99 Z" fill="#7C3AED" stroke="#fff" stroke-width="3"/>
+            <path class="s-fund-seg" d="M 124.20,375.62 A 180 180 0 0 1 58.81,174.38 L 125.38,196.01 A 110 110 0 0 0 165.34,318.99 Z" fill="#10B981" stroke="#fff" stroke-width="3"/>
+            <path class="s-fund-seg" d="M 58.81,174.38 A 180 180 0 0 1 124.20,84.38 L 165.34,141.01 A 110 110 0 0 0 125.38,196.01 Z" fill="#FB923C" stroke="#fff" stroke-width="3"/>
+            <path class="s-fund-seg" d="M 124.20,84.38 A 180 180 0 0 1 230,50 L 230,120 A 110 110 0 0 0 165.34,141.01 Z" fill="#A78BFA" stroke="#fff" stroke-width="3"/>
+            <circle cx="230" cy="230" r="110" fill="#FFFFFF"/>
+            <circle cx="230" cy="230" r="110" fill="none" stroke="#EDE9FE" stroke-width="1"/>
+          </svg>
+          <div class="s-fund-total">
+            <div class="num">US$ 250K</div>
+            <div class="lbl">Captação Total</div>
+            <div class="meta">Demo Day · 2026</div>
+          </div>
+        </div>
+
+        <div class="s-fund-rows">
+          <div class="s-fund-row c-marketing">
+            <div class="sw"></div>
+            <div class="meta-text"><div class="name">Marketing &amp; GTM</div><div class="desc">Aquisição de investidores, conteúdo, parcerias, visibilidade no ecossistema Solana.</div></div>
+            <div class="figs"><div class="amt">US$ 100K</div><div class="pct">40%</div></div>
+          </div>
+          <div class="s-fund-row c-dev">
+            <div class="sw"></div>
+            <div class="meta-text"><div class="name">Desenvolvimento</div><div class="desc">Smart contracts, ferramentas de vault, dashboard, reporting on-chain em tempo real.</div></div>
+            <div class="figs"><div class="amt">US$ 50K</div><div class="pct">20%</div></div>
+          </div>
+          <div class="s-fund-row c-tokens">
+            <div class="sw"></div>
+            <div class="meta-text"><div class="name">Alocação no Primeiro Deal</div><div class="desc">A própria STRUCTA compra tokens do empreendimento piloto — skin in the game do protocolo.</div></div>
+            <div class="figs"><div class="amt">US$ 50K</div><div class="pct">20%</div></div>
+          </div>
+          <div class="s-fund-row c-ops">
+            <div class="sw"></div>
+            <div class="meta-text"><div class="name">Estruturação Operacional</div><div class="desc">Entidade legal, conta bancária, trilhos de compliance, contabilidade, infra do dia 1.</div></div>
+            <div class="figs"><div class="amt">US$ 25K</div><div class="pct">10%</div></div>
+          </div>
+          <div class="s-fund-row c-audit">
+            <div class="sw"></div>
+            <div class="meta-text"><div class="name">Auditoria de Contratos</div><div class="desc">Auditoria de segurança terceirizada antes do mainnet — inegociável para capital institucional.</div></div>
+            <div class="figs"><div class="amt">US$ 25K</div><div class="pct">10%</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 9 — TEAM
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide s-team" data-idx="9">
+      <div class="s-head" data-brand data-counter="09 / 10 · O Time"></div>
+
+      <div class="s-eyebrow">O Time</div>
+      <h2 class="s-team-title">Feito para <span class="o">entregar.</span></h2>
+      <p class="s-team-sub">Engenharia, produto e operação imobiliária no chão da obra — <b>tudo in-house</b>. O time que assina os deals também escreve os contratos.</p>
+
+      <div class="s-team-grid">
+        <div class="s-team-member">
+          <div class="s-team-header">
+            <div class="s-team-photo"><img src="integrantes_imagem/lucas.jpeg" alt="Lucas de Almeida" class="pos-face"/></div>
+            <div class="s-team-info">
+              <div class="name">Lucas de Almeida</div>
+              <div class="role">Real Estate · Co-fundador</div>
+              <div class="meta"><b>Sócio SETTA</b> · São Paulo, Brasil</div>
+            </div>
+          </div>
+
+          <div class="s-team-bio">
+            Toca a <b>SETTA</b>, a incorporadora brasileira por trás do empreendimento piloto da STRUCTA. Responsável pela
+            <b class="o">originação de deals</b>, execução de obra e operação na ponta que
+            transforma USDC em ativos físicos — e ativos físicos em rendimento. Conduz o lado business de cada deal.
+          </div>
+
+          <div class="s-team-tags">
+            <span class="s-team-tag">Incorporador</span>
+            <span class="s-team-tag">Construção</span>
+            <span class="s-team-tag">Originação de Deals</span>
+            <span class="s-team-tag">Operação Business</span>
+          </div>
+
+        </div>
+
+        <div class="s-team-member">
+          <div class="s-team-header">
+            <div class="s-team-photo"><img src="integrantes_imagem/eduardo.png" alt="Eduardo Manczenko" class="pos-face"/></div>
+            <div class="s-team-info">
+              <div class="name">Eduardo Manczenko</div>
+              <div class="role">Software &amp; Produto · Co-fundador</div>
+              <div class="meta"><b>6 anos</b> de software &middot; dono de <b>software house</b></div>
+            </div>
+          </div>
+
+          <div class="s-team-bio">
+            <b>Seis anos</b> entregando software em produção.
+            Fundou uma software house, arquiteta o protocolo da STRUCTA na Solana, conduz a estratégia de produto e
+            toca <b class="o">operação business</b> em paralelo à engenharia. Codifica o sistema e assina os deals.
+          </div>
+
+          <div class="s-team-tags">
+            <span class="s-team-tag">Solana · Anchor · Rust</span>
+            <span class="s-team-tag">Arquitetura</span>
+            <span class="s-team-tag">Software House</span>
+            <span class="s-team-tag">Produto · Business</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="s-team-foot">
+        <span><b>2 co-fundadores</b> · 100% in-house</span>
+        <span class="sep"></span>
+        <span>Engenharia · Produto · <b>Operações imobiliárias</b></span>
+        <span class="sep"></span>
+        <span>São Paulo · <b>entregando todo dia</b></span>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SLIDE 10 — CTA / CLOSING
+         ════════════════════════════════════════════════════════════════════ -->
+    <section class="slide dark s8" data-idx="10">
+      <div class="glow purple p8"></div>
+      <div class="glow orange o8"></div>
+
+      <div class="s8-grid">
+        <div class="s8-left">
+          <div class="s8-eyebrow">Demo Day · 2026</div>
+          <h2 class="s8-title"><span class="ln">Crédito é <em>estrutura</em>.</span><span class="ln">STRUCTA é <span class="o">Solana.</span></span></h2>
+          <div class="s8-divider"></div>
+          <p class="s8-tagline">
+            O primeiro protocolo end-to-end que transforma obras reais em
+            rendimento on-chain — ativos reais, TIR real, construído nativamente na Solana.
+          </p>
+
+          <div class="s8-pillars">
+            <div class="s8-pillar"><div class="word">Estrutura <span class="ac">—</span></div><div class="desc">Token SPL, on-chain, auditável.</div></div>
+            <div class="s8-pillar"><div class="word">Ascensão <span class="ac">—</span></div><div class="desc">Incorporadoras entregam, holders ganham.</div></div>
+            <div class="s8-pillar"><div class="word">Confiança <span class="ac">—</span></div><div class="desc">O protocolo no qual o capital se apoia.</div></div>
+          </div>
+
+          <div class="s8-meta">
+            <span><b>Solana</b> · USDC</span>
+            <span>Q2 2026 · <b>Alpha ao vivo</b></span>
+          </div>
+        </div>
+
+        <div class="s8-right">
+          <div class="s8-mark">
+            <svg viewBox="0 0 292 215" fill="none">
+              <line x1="146" y1="105" x2="146" y2="10"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <line x1="146" y1="105" x2="228" y2="58"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <line x1="146" y1="105" x2="228" y2="152" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <line x1="146" y1="105" x2="146" y2="200" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <line x1="146" y1="105" x2="64"  y2="152" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <line x1="146" y1="105" x2="64"  y2="58"  stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+              <polygon points="146,10 228,58 228,152 146,200 64,152 64,58" stroke="#F97316" stroke-width="3" stroke-linejoin="round" fill="none"/>
+              <polygon points="177,52 207,70 207,105 177,88"   fill="#7C3AED"/>
+              <polygon points="237,52 237,88 207,105 207,70"   fill="#5B21B6"/>
+              <polygon points="207,35 237,52 207,70 177,52"    fill="#8B5CF6"/>
+              <polygon points="116,87 146,105 146,140 116,123" fill="#7C3AED"/>
+              <polygon points="176,87 176,123 146,140 146,105" fill="#5B21B6"/>
+              <polygon points="146,70 176,87 146,105 116,87"   fill="#8B5CF6"/>
+              <polygon points="55,122 85,140 85,175 55,158"    fill="#7C3AED"/>
+              <polygon points="115,122 115,158 85,175 85,140"  fill="#5B21B6"/>
+              <polygon points="85,105 115,122 85,140 55,122"   fill="#8B5CF6"/>
+            </svg>
+          </div>
+          <div class="s8-wordmark">STRUCT<span>A</span></div>
+
+          <div class="s8-bottom-row">
+            <div class="s8-stack">
+              <div class="s8-solana-badge">
+                <svg viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="sol-g" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#9945FF"/>
+                      <stop offset="1" stop-color="#14F195"/>
+                    </linearGradient>
+                  </defs>
+                  <polygon points="7,0 40,0 33,8 0,8"   fill="url(#sol-g)"/>
+                  <polygon points="0,12 33,12 40,20 7,20" fill="url(#sol-g)"/>
+                  <polygon points="7,24 40,24 33,32 0,32" fill="url(#sol-g)"/>
+                </svg>
+                <div class="s8-solana-badge-text">
+                  <div class="lbl">Construído na</div>
+                  <div class="name">Solana</div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="s8-qr-wrap">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=https://structa-frontend.vercel.app/&bgcolor=ffffff&color=000000&margin=10" alt="QR structa-frontend.vercel.app"/>
+              <span class="s8-qr-lbl">structa-frontend.vercel.app</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- progress overlay -->
+    <div class="rail" id="rail"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const deck = document.getElementById('deck');
+
+  // ── Inject the brand header into every [data-brand] element (DRY) ──
+  const BRAND_SVG = `
+    <svg class="logo-sm" viewBox="0 0 292 215" fill="none" preserveAspectRatio="xMidYMid meet">
+      <polygon points="146,10 228,58 228,152 146,200 64,152 64,58" stroke="#F97316" stroke-width="6" stroke-linejoin="round" fill="none"/>
+      <polygon points="177,52 207,70 207,105 177,88" fill="#7C3AED"/>
+      <polygon points="237,52 237,88 207,105 207,70" fill="#5B21B6"/>
+      <polygon points="207,35 237,52 207,70 177,52"  fill="#8B5CF6"/>
+      <polygon points="116,87 146,105 146,140 116,123" fill="#7C3AED"/>
+      <polygon points="176,87 176,123 146,140 146,105" fill="#5B21B6"/>
+      <polygon points="146,70 176,87 146,105 116,87"   fill="#8B5CF6"/>
+      <polygon points="55,122 85,140 85,175 55,158"    fill="#7C3AED"/>
+      <polygon points="115,122 115,158 85,175 85,140"  fill="#5B21B6"/>
+      <polygon points="85,105 115,122 85,140 55,122"   fill="#8B5CF6"/>
+    </svg>`;
+  document.querySelectorAll('[data-brand]').forEach(h => {
+    const counter = h.dataset.counter || '';
+    h.innerHTML = `
+      <div class="brand">${BRAND_SVG}<span class="word">STRUCT<i>A</i></span></div>
+      <div class="s-counter">${counter}</div>
+    `;
+  });
+
+  const slides = Array.from(deck.querySelectorAll('section.slide'));
+  const rail = document.getElementById('rail');
+  const total = slides.length;
+  let idx = 0;
+
+  // Progress dots
+  for (let i = 0; i < total; i++){
+    const d = document.createElement('div');
+    d.className = 'dot';
+    rail.appendChild(d);
+  }
+  const dots = Array.from(rail.children);
+
+  function getSteps(slide){ return parseInt(slide.dataset.steps || '1', 10); }
+  function getStep(slide){ return parseInt(slide.dataset.step || '0', 10); }
+  function setStep(slide, step){
+    slide.dataset.step = String(step);
+    const views = slide.querySelectorAll(':scope > .s4-stage > .s4-view');
+    views.forEach((v, i) => v.classList.toggle('active', i === step));
+    updateSlideCounter(slide);
+  }
+  function updateSlideCounter(slide){
+    const counter = slide.querySelector('.s-counter');
+    if (!counter) return;
+    if (!counter.dataset.base) counter.dataset.base = counter.textContent.trim();
+    const steps = getSteps(slide);
+    const step = getStep(slide);
+    if (steps > 1) counter.textContent = counter.dataset.base + '  ·  ' + (step + 1) + '/' + steps;
+    else counter.textContent = counter.dataset.base;
+  }
+
+  function show(n, dir = 1){
+    n = Math.max(0, Math.min(total - 1, n));
+    if (n === idx && slides[idx].classList.contains('active')) return;
+
+    const prev = slides[idx];
+    const next = slides[n];
+
+    if (prev !== next){
+      prev.classList.remove('active');
+      prev.classList.add('exiting');
+      setTimeout(() => {
+        prev.classList.remove('exiting');
+        if (getSteps(prev) > 1) setStep(prev, 0);
+      }, 500);
+    }
+    next.classList.remove('active');
+    void next.offsetWidth;
+    next.classList.add('active');
+
+    if (getSteps(next) > 1) setStep(next, dir < 0 ? getSteps(next) - 1 : 0);
+    else updateSlideCounter(next);
+
+    idx = n;
+    history.replaceState(null, '', '#' + (idx + 1));
+    updateRail();
+  }
+
+  function updateRail(){
+    dots.forEach((d, i) => {
+      d.classList.toggle('done', i < idx);
+      d.classList.toggle('current', i === idx);
+    });
+  }
+
+  function next(){
+    const slide = slides[idx];
+    const steps = getSteps(slide);
+    const step = getStep(slide);
+    if (step < steps - 1){ setStep(slide, step + 1); return; }
+    show(idx + 1, 1);
+  }
+  function prev(){
+    const slide = slides[idx];
+    const step = getStep(slide);
+    if (step > 0){ setStep(slide, step - 1); return; }
+    show(idx - 1, -1);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ':
+        e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace':
+        e.preventDefault(); prev(); break;
+      case 'Home': e.preventDefault(); show(0); break;
+      case 'End': e.preventDefault(); show(total - 1); break;
+      case 'f': case 'F':
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+        break;
+    }
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, {passive: true});
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) < 50) return;
+    if (dx < 0) next(); else prev();
+  }, {passive: true});
+
+  deck.addEventListener('click', (e) => {
+    const r = deck.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (x > 0.5) next(); else prev();
+  });
+
+  const initial = Math.max(0, Math.min(total - 1, parseInt(location.hash.replace('#','') || '1', 10) - 1));
+  idx = initial;
+  slides[idx].classList.add('active');
+  if (getSteps(slides[idx]) > 1) setStep(slides[idx], 0);
+  updateRail();
+})();
+</script>
+</body>
+</html>
